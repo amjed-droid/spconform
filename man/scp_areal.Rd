@@ -4,7 +4,17 @@
 \alias{scp_areal}
 \title{Neighbourhood-Weighted Conformal Prediction for Areal (Lattice) Data}
 \usage{
-scp_areal(y, X = NULL, adjacency, pred_fun = NULL, alpha = 0.1, decay = 1)
+scp_areal(
+  y,
+  X = NULL,
+  adjacency = NULL,
+  pred_fun = NULL,
+  alpha = 0.1,
+  decay = 1,
+  data = NULL,
+  response = NULL,
+  contiguity = c("queen", "rook")
+)
 }
 \arguments{
 \item{y}{Numeric vector of observed responses, one per areal unit.}
@@ -30,6 +40,15 @@ Default 0.1.}
 
 \item{decay}{Decay rate for neighbourhood weights; see
 \code{\link{areal_neighbor_weights}}.}
+
+\item{data}{Optional spatial data frame (e.g. \code{sf} polygon object) from which
+adjacency and response values can be extracted automatically.}
+
+\item{response}{Optional character string giving the response column name in
+\code{data} or \code{y}.}
+
+\item{contiguity}{Contiguity criterion when constructing adjacency from polygons:
+\code{"queen"} (default) or \code{"rook"}.}
 }
 \value{
 An object of class \code{"spconform"} (areal variant) with the
@@ -67,4 +86,12 @@ y <- cumsum(rnorm(n)) + rnorm(n, sd = 0.2)
 out <- scp_areal(y, adjacency = adj, alpha = 0.2)
 print(out)
 
+}
+\references{
+Mao, H., Martin, R., and Reich, B. J. (2024). Valid Conformal Prediction
+for Dependent Data. \emph{Journal of the American Statistical Association},
+119(546), 1269--1281. \doi{10.1080/01621459.2022.2147531}.
+
+Susmann, H. P. (2024). Adaptive Conformal Prediction for Spatial Data.
+\emph{Computo}, \doi{10.57750/edan-5f53}.
 }

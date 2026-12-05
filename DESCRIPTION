@@ -1,8 +1,8 @@
 Package: spconform
 Type: Package
 Title: Conformal Prediction for Spatially and Spatio-Temporally Dependent Data
-Version: 0.1.2
-Date: 2026-10-10
+Version: 0.1.3
+Date: 2026-12-04
 Authors@R: person(given = "Ahmed Sattar", family = "Jabbar",
                    email = "ahmed.state.me@gmail.com", 
                    role = c("aut", "cre"),
@@ -29,7 +29,9 @@ Suggests:
     testthat (>= 3.0.0),
     knitr,
     rmarkdown,
-    sp
+    sp,
+    sf,
+    spdep
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.1.0

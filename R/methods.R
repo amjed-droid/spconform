@@ -13,6 +13,10 @@ print.spconform <- function(x, ...) {
   cat(sprintf("Target coverage: %.1f%%\n", 100 * (1 - x$alpha)))
   n <- length(x$pred)
   cat(sprintf("Number of prediction points: %d\n", n))
+  if (!is.null(x$anisotropy) && isTRUE(x$anisotropy$is_anisotropic)) {
+    cat(sprintf("Spatial anisotropy: Auto-corrected (Ratio = %.2fx along %d deg)\n",
+                x$anisotropy$ratio, x$anisotropy$principal_angle))
+  }
   k <- min(n, 6)
   df <- data.frame(
     pred = round(x$pred[seq_len(k)], 3),
@@ -118,6 +122,10 @@ plot.spconform <- function(x, y_true = NULL, ...) {
 #'   \item{mean_width}{Average prediction interval width}.
 #'   \item{winkler_score}{Mean Winkler interval score across evaluation points}.
 #'
+#' @references
+#' Winkler, R. L. (1972). A Decision-Theoretic Approach to Interval Estimation.
+#' \emph{Journal of the American Statistical Association}, 67(337), 187--191.
+#'
 #' @examples
 #' set.seed(1)
 #' n <- 20
@@ -129,21 +137,164 @@ plot.spconform <- function(x, y_true = NULL, ...) {
 #'
 #' @export
 coverage_report <- function(object, y_true, na.rm = TRUE) {
-  if (!inherits(object, "spconform")) stop("'object' must be of class 'spconform'.")
+  # 1. Classification Modality
+  if (inherits(object, "spconform_classification")) {
+    y_true <- as.character(y_true)
+    n <- length(object$prediction_sets)
+    if (length(y_true) != n) {
+      stop("length(y_true) must equal number of classification predictions.")
+    }
+    covered <- logical(n)
+    for (i in seq_len(n)) {
+      covered[i] <- y_true[i] %in% object$prediction_sets[[i]]
+    }
+    cov_val <- mean(covered, na.rm = na.rm)
+    alpha <- object$alpha
+    K <- length(object$classes)
+    set_sizes <- object$set_sizes
+
+    # Strictly proper Conformal Brier Score for prediction sets
+    # Penalizes large set sizes and heavily penalizes miscoverage (2/alpha)
+    cbs_vec <- (set_sizes / K) + (2 / alpha) * (!covered)
+    brier_score <- mean(cbs_vec, na.rm = na.rm)
+
+    res <- list(
+      modality       = "classification",
+      nominal        = 1 - alpha,
+      coverage       = cov_val,
+      coverage_gap   = abs(cov_val - (1 - alpha)),
+      avg_set_size   = mean(set_sizes, na.rm = na.rm),
+      singleton_rate = mean(set_sizes == 1, na.rm = na.rm),
+      brier_score    = brier_score,
+      n              = n
+    )
+    class(res) <- "spconform_coverage_report"
+    return(res)
+  }
+
+  # 2. Multivariate Ellipsoidal Modality
+  if (inherits(object, "spconform_multivariate")) {
+    y_true <- as.matrix(y_true)
+    m <- nrow(object$pred)
+    d <- object$dimension
+    if (nrow(y_true) != m || ncol(y_true) != d) {
+      stop("y_true dimensions must match object predictions (m x d).")
+    }
+    multi_rep <- multivariate_coverage_report(object, y_true)
+    res <- list(
+      modality              = "multivariate",
+      nominal               = 1 - object$alpha,
+      joint_coverage        = multi_rep$joint_coverage,
+      coverage_gap          = abs(multi_rep$joint_coverage - (1 - object$alpha)),
+      marginal_coverage     = multi_rep$marginal_coverage,
+      mean_ellipsoid_volume = mean(object$ellipsoid_volumes, na.rm = na.rm),
+      mean_projected_width  = mean(colMeans(object$upper - object$lower, na.rm = na.rm)),
+      n                     = m,
+      dimension             = d
+    )
+    class(res) <- "spconform_coverage_report"
+    return(res)
+  }
+
+  # 3. Discrete Count Modality
+  if (inherits(object, "spconform_count")) {
+    y_true <- as.numeric(y_true)
+    n <- length(object$pred)
+    if (length(y_true) != n) {
+      stop("length(y_true) must equal length(object$pred).")
+    }
+    alpha <- object$alpha
+    covered <- (y_true >= object$lower) & (y_true <= object$upper)
+    cov_val <- mean(covered, na.rm = na.rm)
+
+    # Discrete integer width: count span [L, U] contains (U - L + 1) discrete states
+    span_widths <- (object$upper - object$lower + 1)
+    underage <- pmax(0, object$lower - y_true)
+    overage  <- pmax(0, y_true - object$upper)
+    wis_count <- span_widths + (2 / alpha) * underage + (2 / alpha) * overage
+
+    res <- list(
+      modality        = "count",
+      nominal         = 1 - alpha,
+      coverage        = cov_val,
+      coverage_gap    = abs(cov_val - (1 - alpha)),
+      mean_span_width = mean(span_widths, na.rm = na.rm),
+      winkler_score   = mean(wis_count, na.rm = na.rm),
+      zero_lower_rate = mean(object$lower == 0, na.rm = na.rm),
+      n               = n
+    )
+    class(res) <- "spconform_coverage_report"
+    return(res)
+  }
+
+  # 4. Standard Continuous Geostatistical / Areal Modality
+  if (!inherits(object, "spconform")) {
+    stop("'object' must be an spconform object (geostatistical, areal, count, multivariate, or classification).")
+  }
+  y_true <- as.numeric(y_true)
   if (length(y_true) != length(object$pred)) {
     stop("length(y_true) must equal length(object$pred).")
   }
   alpha <- object$alpha
   widths <- object$upper - object$lower
   covered <- (y_true >= object$lower) & (y_true <= object$upper)
+  cov_val <- mean(covered, na.rm = na.rm)
+
   underage <- pmax(0, object$lower - y_true)
   overage  <- pmax(0, y_true - object$upper)
   wis_vec  <- widths + (2 / alpha) * underage + (2 / alpha) * overage
-  list(
-    coverage      = mean(covered, na.rm = na.rm),
+
+  res <- list(
+    modality      = "continuous",
+    nominal       = 1 - alpha,
+    coverage      = cov_val,
+    coverage_gap  = abs(cov_val - (1 - alpha)),
     mean_width    = mean(widths, na.rm = na.rm),
-    winkler_score = mean(wis_vec, na.rm = na.rm)
+    winkler_score = mean(wis_vec, na.rm = na.rm),
+    n             = length(object$pred)
   )
+  class(res) <- "spconform_coverage_report"
+  res
+}
+
+#' Print Method for spconform_coverage_report Objects
+#' @param x An object of class \code{"spconform_coverage_report"}.
+#' @param ... Additional arguments.
+#' @export
+print.spconform_coverage_report <- function(x, ...) {
+  cat("====================================================\n")
+  cat(sprintf("  spconform Coverage & Efficiency Audit (%s)\n", toupper(x$modality)))
+  cat("====================================================\n")
+  cat(sprintf("  Target Nominal Level : %5.1f%%\n", 100 * x$nominal))
+
+  if (x$modality == "classification") {
+    cat(sprintf("  Empirical Coverage   : %5.1f%% (Gap = %+.2f%%)\n", 100 * x$coverage, 100 * (x$coverage - x$nominal)))
+    cat(sprintf("  Average Set Size     : %.3f classes\n", x$avg_set_size))
+    cat(sprintf("  Singleton Rate       : %5.1f%% (High-confidence points)\n", 100 * x$singleton_rate))
+    cat(sprintf("  Conformal Brier Score: %.4f (Strictly Proper)\n", x$brier_score))
+  } else if (x$modality == "multivariate") {
+    cat(sprintf("  Joint Coverage       : %5.1f%% (Ellipsoidal Containment, Gap = %+.2f%%)\n",
+                100 * x$joint_coverage, 100 * (x$joint_coverage - x$nominal)))
+    cat(sprintf("  Mean Ellipsoid Volume: %.4f (Dimension d = %d)\n", x$mean_ellipsoid_volume, x$dimension))
+    cat(sprintf("  Mean Projected Width : %.4f\n", x$mean_projected_width))
+    cat("  Marginal Coverages   :\n")
+    for (nm in names(x$marginal_coverage)) {
+      cat(sprintf("    - %-12s : %5.1f%%\n", nm, 100 * x$marginal_coverage[nm]))
+    }
+  } else if (x$modality == "count") {
+    cat(sprintf("  Empirical Coverage   : %5.1f%% (Gap = %+.2f%%)\n", 100 * x$coverage, 100 * (x$coverage - x$nominal)))
+    cat(sprintf("  Mean Count Span      : %.3f integer states\n", x$mean_span_width))
+    cat(sprintf("  Winkler Score (WIS)  : %.4f (Strictly Proper)\n", x$winkler_score))
+    cat(sprintf("  Zero-Bounded Rate    : %5.1f%% [L = 0 non-negative bounds]\n", 100 * x$zero_lower_rate))
+  } else {
+    cat(sprintf("  Empirical Coverage   : %5.1f%% (Gap = %+.2f%%)\n", 100 * x$coverage, 100 * (x$coverage - x$nominal)))
+    cat(sprintf("  Mean Interval Width  : %.4f\n", x$mean_width))
+    cat(sprintf("  Winkler Score (WIS)  : %.4f (Strictly Proper)\n", x$winkler_score))
+  }
+
+  cat(sprintf("  Sample Size Evaluated: %d locations\n", x$n))
+  cat("====================================================\n")
+  invisible(x)
 }
 
 #' Coerce an spconform Object to a Data Frame
@@ -177,14 +328,291 @@ as.data.frame.spconform <- function(x, row.names = NULL, optional = FALSE, ...) 
   as.data.frame(df, row.names = row.names, optional = optional, ...)
 }
 
+#' Predict Method for Fitted Spatial Conformal Models
+#'
+#' Evaluates point predictions and distribution-free locally weighted conformal
+#' prediction intervals at new spatial query locations using a fitted \code{"spconform_fit"} object.
+#'
+#' @param object An object of class \code{"spconform_fit"}.
+#' @param newdata Spatial coordinates at which predictions and intervals are desired:
+#'   an \eqn{m \times 2} numeric matrix, \code{data.frame}, \code{sf} point object,
+#'   or \code{sp} object.
+#' @param alpha Optional numeric miscoverage level in (0, 1). If \code{NULL} (default),
+#'   inherits the default miscoverage level from \code{object$alpha}.
+#' @param coords Optional character vector of length 2 giving coordinate column
+#'   names when \code{newdata} is a \code{data.frame}.
+#' @param k_neighbors Optional integer; number of nearest calibration neighbours
+#'   to retain. If \code{NULL}, uses \code{object$k_neighbors}.
+#' @param t_new Optional numeric vector of temporal indices at \code{newdata}.
+#' @param interval Character string specifying output format: \code{"prediction"}
+#'   (returns an \code{"spconform_prediction"} object with \code{pred}, \code{lower}, \code{upper})
+#'   or \code{"none"} (returns numeric vector of point predictions only).
+#' @param ... Further arguments passed to or from other methods.
+#'
+#' @return If \code{interval = "prediction"}, an object of class \code{c("spconform_prediction", "spconform", "list")}
+#'   containing \code{pred}, \code{lower}, \code{upper}, \code{width}, \code{alpha}, \code{s0}, and \code{fit}.
+#'   If \code{interval = "none"}, a numeric vector of point predictions.
+#' @export
+#' @param parallel Logical; if \code{TRUE}, parallelizes spatial kernel weight computation
+#'   and interval evaluation across multiple CPU cores. Default is \code{FALSE}.
+#' @param n_cores Optional integer specifying the number of CPU cores to use when
+#'   \code{parallel = TRUE}. Defaults to \code{max(1, parallel::detectCores() - 1)}.
+#' @param batch_size Integer specifying the batch chunk size for vectorized matrix distance
+#'   calculations (default 2000). Controls peak memory footprint on large spatial grids.
+#' @export
+predict.spconform_fit <- function(object, newdata, alpha = NULL,
+                                  coords = NULL, k_neighbors = NULL,
+                                  t_new = NULL,
+                                  parallel = FALSE, n_cores = NULL,
+                                  batch_size = 2000,
+                                  interval = c("prediction", "none"), ...) {
+  if (missing(newdata) || is.null(newdata)) {
+    stop("Argument 'newdata' containing target spatial query locations is required.", call. = FALSE)
+  }
+  interval <- match.arg(interval)
+  if (is.null(alpha)) alpha <- object$alpha
+  if (alpha <= 0 || alpha >= 1) stop("'alpha' must be in (0, 1).", call. = FALSE)
+  if (is.null(k_neighbors)) k_neighbors <- object$k_neighbors
+
+  s0_mat <- extract_spatial_coords(newdata, coords = coords, arg_name = "newdata")
+  check_crs_match(object$s_train_mat, s0_mat, name1 = "training data", name2 = "newdata")
+
+  if (anyNA(s0_mat)) stop("'newdata' must not contain missing values.", call. = FALSE)
+  if (!is.null(t_new) && nrow(s0_mat) != length(t_new)) {
+    stop("'t_new' must have length equal to nrow(newdata).", call. = FALSE)
+  }
+
+  pred0 <- object$pred_fun(object$s_fit, object$y_fit, s0_mat)
+  if (interval == "none") {
+    return(pred0)
+  }
+
+  if (!is.null(object$anisotropy) && isTRUE(object$anisotropy$is_anisotropic)) {
+    T_mat <- object$anisotropy$transform_matrix
+    s0_weights <- s0_mat %*% T_mat
+  } else {
+    s0_weights <- s0_mat
+  }
+
+  m <- nrow(s0_mat)
+  resid_abs <- object$resid_abs
+  s_cal_weights <- object$s_cal_weights
+  t_cal <- object$t_cal
+  bandwidth <- object$bandwidth
+  temporal_bandwidth <- object$temporal_bandwidth
+
+  ord_res <- order(resid_abs)
+  r_sorted <- resid_abs[ord_res]
+  q_level <- min(1, (1 - alpha) * (length(r_sorted) + 1) / length(r_sorted))
+
+  # Vectorized chunk computation function
+  eval_chunk_qhat <- function(idx_chunk) {
+    sub_s0 <- s0_weights[idx_chunk, , drop = FALSE]
+    B <- nrow(sub_s0)
+
+    # Fast BLAS squared Euclidean distance expansion: ||s0 - s||^2 = ||s0||^2 + ||s||^2 - 2 s0 %*% s^T
+    D2 <- outer(rowSums(sub_s0^2), rowSums(s_cal_weights^2), "+") - 2 * (sub_s0 %*% t(s_cal_weights))
+    D2[D2 < 0] <- 0
+    W <- exp(-D2 / (2 * bandwidth^2))
+
+    if (!is.null(t_new) && !is.null(t_cal)) {
+      sub_t0 <- t_new[idx_chunk]
+      TD2 <- outer(sub_t0, t_cal, "-")^2
+      Wt <- exp(-TD2 / (2 * temporal_bandwidth^2))
+      W <- W * Wt
+    }
+
+    qhats <- numeric(B)
+    if (!is.null(k_neighbors) && k_neighbors < length(resid_abs)) {
+      for (i in seq_len(B)) {
+        wi <- W[i, ]
+        top_k <- order(wi, decreasing = TRUE)[seq_len(k_neighbors)]
+        r_sub <- resid_abs[top_k]
+        w_sub <- wi[top_k]
+        ord_sub <- order(r_sub)
+        r_s <- r_sub[ord_sub]
+        w_s <- w_sub[ord_sub] + 1e-12
+        cw <- cumsum(w_s) / sum(w_s)
+        idx <- which(cw >= q_level)[1]
+        if (is.na(idx)) idx <- length(r_s)
+        qhats[i] <- r_s[idx]
+      }
+    } else {
+      W_sorted <- W[, ord_res, drop = FALSE] + 1e-12
+      for (i in seq_len(B)) {
+        wi <- W_sorted[i, ]
+        cw <- cumsum(wi) / sum(wi)
+        idx <- which(cw >= q_level)[1]
+        if (is.na(idx)) idx <- length(r_sorted)
+        qhats[i] <- r_sorted[idx]
+      }
+    }
+    qhats
+  }
+
+  # Execution engine: Parallel vs Sequential Block Chunking
+  executed_parallel <- FALSE
+  if (isTRUE(parallel) && m >= 50) {
+    if (is.null(n_cores)) {
+      n_cores <- max(1, parallel::detectCores() - 1)
+    }
+    n_cores <- min(n_cores, m)
+    if (n_cores > 1) {
+      splits <- split(seq_len(m), cut(seq_len(m), breaks = n_cores, labels = FALSE))
+      if (.Platform$OS.type == "windows") {
+        cl_par <- tryCatch({
+          parallel::makeCluster(n_cores, timeout = 10)
+        }, error = function(e) NULL)
+
+        if (!is.null(cl_par)) {
+          on.exit(parallel::stopCluster(cl_par), add = TRUE)
+          par_res <- tryCatch({
+            parallel::clusterExport(
+              cl_par,
+              varlist = c("s0_weights", "s_cal_weights", "t_new", "t_cal",
+                          "bandwidth", "temporal_bandwidth", "k_neighbors",
+                          "resid_abs", "ord_res", "r_sorted", "q_level",
+                          "batch_size", "eval_chunk_qhat"),
+              envir = environment()
+            )
+            parallel::parLapply(cl_par, splits, function(sl) {
+              res_sl <- numeric(length(sl))
+              n_b <- ceiling(length(sl) / batch_size)
+              for (b in seq_len(n_b)) {
+                b_idx <- ((b - 1) * batch_size + 1):min(b * batch_size, length(sl))
+                res_sl[b_idx] <- eval_chunk_qhat(sl[b_idx])
+              }
+              res_sl
+            })
+          }, error = function(e) NULL)
+
+          if (!is.null(par_res)) {
+            qhat <- unlist(par_res, use.names = FALSE)
+            executed_parallel <- TRUE
+          }
+        }
+      } else {
+        par_res <- tryCatch({
+          parallel::mclapply(splits, function(sl) {
+            res_sl <- numeric(length(sl))
+            n_b <- ceiling(length(sl) / batch_size)
+            for (b in seq_len(n_b)) {
+              b_idx <- ((b - 1) * batch_size + 1):min(b * batch_size, length(sl))
+              res_sl[b_idx] <- eval_chunk_qhat(sl[b_idx])
+            }
+            res_sl
+          }, mc.cores = n_cores)
+        }, error = function(e) NULL)
+
+        if (!is.null(par_res)) {
+          qhat <- unlist(par_res, use.names = FALSE)
+          executed_parallel <- TRUE
+        }
+      }
+    }
+  }
+
+  if (!executed_parallel) {
+    qhat <- numeric(m)
+    n_b <- ceiling(m / batch_size)
+    for (b in seq_len(n_b)) {
+      b_idx <- ((b - 1) * batch_size + 1):min(b * batch_size, m)
+      qhat[b_idx] <- eval_chunk_qhat(b_idx)
+    }
+  }
+
+  lower <- pred0 - qhat
+  upper <- pred0 + qhat
+
+  structure(
+    list(
+      pred = pred0,
+      lower = lower,
+      upper = upper,
+      width = upper - lower,
+      alpha = alpha,
+      s0 = s0_mat,
+      anisotropy = object$anisotropy,
+      type = "geostatistical",
+      fit = object,
+      call = match.call()
+    ),
+    class = c("spconform_prediction", "spconform", "list")
+  )
+}
+
+#' Print Method for Fitted Spatial Conformal Models
+#'
+#' @param x An object of class \code{"spconform_fit"}.
+#' @param ... Further arguments (unused).
+#' @export
+print.spconform_fit <- function(x, ...) {
+  cat("<spconform_fit> Geostatistical Conformal Model\n")
+  cat(sprintf("Training observations : %d (fit = %d, cal = %d)\n",
+              x$n_total, nrow(x$s_fit), nrow(x$s_cal)))
+  cat(sprintf("Spatial predictor     : %s\n", x$method))
+  cat(sprintf("Spatial bandwidth     : %.4f\n", x$bandwidth))
+  if (!is.null(x$anisotropy) && isTRUE(x$anisotropy$is_anisotropic)) {
+    cat(sprintf("Geometric anisotropy  : Detected (ratio = %.2f, angle = %.1f deg)\n",
+                x$anisotropy$ratio, x$anisotropy$principal_angle))
+  } else {
+    cat("Geometric anisotropy  : None detected (isotropic metric)\n")
+  }
+  cat(sprintf("Default miscoverage   : alpha = %.2f (%.1f%% coverage)\n",
+              x$alpha, 100 * (1 - x$alpha)))
+  invisible(x)
+}
+
+#' Summary Method for Fitted Spatial Conformal Models
+#'
+#' @param object An object of class \code{"spconform_fit"}.
+#' @param ... Further arguments (unused).
+#' @export
+summary.spconform_fit <- function(object, ...) {
+  cat("Spatial Conformal Model Fit Summary\n")
+  cat("-----------------------------------\n")
+  cat(sprintf("Sample size: %d total (%d fitting, %d calibration)\n",
+              object$n_total, nrow(object$s_fit), nrow(object$s_cal)))
+  cat(sprintf("Predictor method: %s\n", object$method))
+  cat("Calibration Nonconformity Scores (|y - y_hat|):\n")
+  print(summary(object$resid_abs))
+  cat(sprintf("Spatial bandwidth: %.4f\n", object$bandwidth))
+  cat(sprintf("Default target coverage: %.1f%%\n", 100 * (1 - object$alpha)))
+  invisible(object)
+}
+
+#' Print Method for spconform_prediction Objects
+#'
+#' @param x An object of class \code{"spconform_prediction"}.
+#' @param ... Further arguments (unused).
+#' @export
+print.spconform_prediction <- function(x, ...) {
+  cat("<spconform_prediction> ", x$type, " conformal predictions\n", sep = "")
+  cat(sprintf("Target coverage: %.1f%% (alpha = %.2f)\n", 100 * (1 - x$alpha), x$alpha))
+  n <- length(x$pred)
+  cat(sprintf("Number of prediction points: %d\n", n))
+  k <- min(n, 6)
+  df <- data.frame(
+    pred  = round(x$pred[seq_len(k)], 3),
+    lower = round(x$lower[seq_len(k)], 3),
+    upper = round(x$upper[seq_len(k)], 3),
+    width = round(x$upper[seq_len(k)] - x$lower[seq_len(k)], 3)
+  )
+  print(df)
+  if (n > k) cat(sprintf("... (%d more)\n", n - k))
+  invisible(x)
+}
+
 #' Extract Predictions and Intervals from an spconform Object
 #'
 #' Extracts point predictions or prediction interval bounds from a fitted
-#' \code{spconform} object.
+#' \code{spconform} object. If \code{newdata} is provided and the object contains
+#' a fitted model, evaluates new prediction intervals.
 #'
 #' @param object An object of class \code{"spconform"}.
+#' @param newdata Optional new spatial query locations.
 #' @param interval Character string specifying the type of prediction intervals
-#'   to extract: \code{"none"} (default, point predictions only) or
+#'   to extract: \code{"none"} (point predictions only) or
 #'   \code{"prediction"} (matrix with fit, lwr, upr).
 #' @param ... Further arguments passed to or from other methods.
 #'
@@ -192,7 +620,13 @@ as.data.frame.spconform <- function(x, row.names = NULL, optional = FALSE, ...) 
 #'   If \code{interval = "prediction"}, a numeric matrix with columns \code{fit},
 #'   \code{lwr}, and \code{upr}.
 #' @export
-predict.spconform <- function(object, interval = c("none", "prediction"), ...) {
+predict.spconform <- function(object, newdata = NULL, interval = c("none", "prediction"), ...) {
+  if (!is.null(newdata)) {
+    if (!is.null(object$fit)) {
+      return(stats::predict(object$fit, newdata = newdata, interval = interval, ...))
+    }
+    stop("To predict on 'newdata', the spconform object must contain a fitted model or be of class 'spconform_fit'.", call. = FALSE)
+  }
   interval <- match.arg(interval)
   if (interval == "none") {
     return(object$pred)

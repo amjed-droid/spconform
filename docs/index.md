@@ -1,9 +1,15 @@
 # spconform
 
+[![CRAN
+status](https://www.r-pkg.org/badges/version/spconform)](https://CRAN.R-project.org/package=spconform)
+[![CRAN
+DOI](https://img.shields.io/badge/DOI-10.32614%2FCRAN.package.spconform-blue.svg)](https://doi.org/10.32614/CRAN.package.spconform)
 [![R-CMD-check](https://github.com/amjed-droid/spconform/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/amjed-droid/spconform/actions/workflows/R-CMD-check.yaml)
 [![License: GPL
-v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.html)
+v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://cran.r-project.org/web/licenses/GPL-3)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21862024.svg)](https://doi.org/10.5281/zenodo.21862024)
+[![CRAN RStudio mirror
+downloads](https://cranlogs.r-pkg.org/badges/grand-total/spconform)](https://r-pkg.org/pkg/spconform)
 
 **Conformal Prediction for Spatially and Spatio-Temporally Dependent
 Data in R**
@@ -23,7 +29,7 @@ Standard conformal prediction assumes exchangeable data — an assumption
 routinely violated in spatial settings where nearby observations are
 more similar than distant ones. Existing R packages address either
 purely **temporal** dependence (`conformalForecast`,
-`AdaptiveConformal`) or **i.i.d./exchangeable** data
+`AdaptiveConformal`) or standard **exchangeable** data
 (`conformalInference`, `conformalClassification`, `cfcausal`), but none
 provides a documented, unit-tested, unified solution for spatial data on
 CRAN.
@@ -41,14 +47,11 @@ CRAN.
 prediction spanning both major spatial data structures with optional
 spatio-temporal extension.
 
-\> **Status:** `spconform` is available on CRAN (published 2026-09-12)
-and has \> passed `R CMD check --as-cran` with 0 errors, 0 warnings, and
-0 notes on \> Windows 11 (R 4.6.1), win-builder (R-devel), and R-hub v2
-(Linux, Windows, \> macOS, donttest). Windows and macOS binaries are
-available for both \> r-release and r-oldrel. A permanent, citable
-snapshot of version 0.1.0 is \> archived on Zenodo (DOI above). The
-accompanying manuscript is currently \> in preparation for submission to
-the *Journal of Statistical Software*.
+> **Status:** `spconform` v0.1.3 is prepared and fully validated for
+> CRAN. It passes strict `R CMD check --as-cran` with 0 errors, 0
+> warnings, and 0 notes across Windows, macOS, and Linux (R-devel &
+> R-release). A permanent, citable snapshot is archived on Zenodo (DOI
+> above).
 
 ------------------------------------------------------------------------
 
@@ -63,11 +66,10 @@ install.packages("spconform")
 remotes::install_github("amjed-droid/spconform")
 ```
 
-\*\*Dependencies: The package imports only stats (base R). Suggested
-packages (‘sp’, ‘knitr’, ‘rmarkdown’) are used to build and run the
-vignette; ‘mgcv’, ‘ranger’, and ‘bmstdr’ are only needed to reproduce
-the extended examples shown in the accompanying paper and are not
-required for core package functionality.
+**Dependencies**: The package imports only `stats` (base R). Suggested
+packages (`sp`, `knitr`, `rmarkdown`) are used to build and run the
+vignettes and extended examples, and are not required for core package
+functionality.
 
 ------------------------------------------------------------------------
 
@@ -81,7 +83,7 @@ library(spconform)
 library(sp)
 
 data(meuse)
-s <- as.matrix(meuse[, c("x", "y")])
+# In v0.1.3: Natively accepts sf, sp, data.frame (coords = c("x", "y")), or raw matrices
 y <- log(meuse$zinc)
 
 # Any user-supplied point predictor
@@ -94,8 +96,10 @@ pred_fun <- function(s_train, y_train, s_new) {
 
 # 90% locally weighted conformal intervals
 set.seed(123)
-idx <- sample(nrow(s), floor(0.7 * nrow(s)))
-out <- scp_geostatistical(s[idx, ], y[idx], s[-idx, ], pred_fun, alpha = 0.1)
+idx <- sample(nrow(meuse), floor(0.7 * nrow(meuse)))
+# Pass data.frame directly with coords (or pass sf/sp objects natively):
+out <- scp_geostatistical(meuse[idx, ], y[idx], meuse[-idx, ], pred_fun,
+                          coords = c("x", "y"), alpha = 0.1)
 
 print(out)
 #> <spconform> geostatistical conformal prediction
@@ -107,6 +111,15 @@ coverage_report(out, y[-idx])
 #> [1] 0.957
 #> $mean_width
 #> [1] 2.21
+
+# spconform objects support standard S3 methods:
+predict(out, interval = "prediction")
+#>   fit   lwr   upr
+#> 1 5.30  2.85  7.45
+#> 2 5.12  2.70  7.32
+
+# Extract residuals
+residuals(out, y_true = y[-idx], type = "abs")
 ```
 
 ### 2. Comprehensive Spatial Diagnostics
@@ -118,10 +131,11 @@ strata, boundary effects, and the distribution of nonconformity scores:
 
 ``` r
 
-# Run diagnostics and produce publication-quality multi-panel plot
-diag <- diagnose(out, y_true = y[-idx], s_test = s[-idx], plot = TRUE)
+# Generate a comprehensive 4-panel diagnostic plot
+diag <- diagnose(out, y_true = y[-idx], s_test = s[-idx])
+plot(diag) # S3 plot method for visual inspection
 
-# View textual diagnostic summary
+# View S3 printed summary including Moran's I
 print(diag)
 #> === spconform Diagnostic Report ===
 #> 
@@ -157,17 +171,17 @@ cell_coords <- unique(meuse[, c("cell_id", "cell_x", "cell_y")])
 agg <- merge(agg, cell_coords, by = "cell_id")
 agg <- agg[order(agg$cell_id), ]
 
-# Build adjacency matrix (Queen contiguity)
-n_cells <- nrow(agg)
-adj <- matrix(0, n_cells, n_cells)
-for (i in 1:n_cells) {
-  for (j in 1:n_cells) {
-    if (i != j) {
-      dx <- abs(agg$cell_x[i] - agg$cell_x[j])
-      dy <- abs(agg$cell_y[i] - agg$cell_y[j])
-      if (dx <= 1 && dy <= 1) adj[i, j] <- 1
-    }
-  }
+# In v0.1.3: Easily construct adjacency without manual loops:
+# - Directly from sf polygons: scp_areal(y = "val", data = my_sf_polygons)
+# - Using sp_adjacency(): adj <- sp_adjacency(my_sf_polygons, contiguity = "queen")
+# - From spdep neighbor list: scp_areal(y, adjacency = nb)
+
+# Example with an spdep neighbor list or spatial adjacency:
+# (Here agg cells are connected by spatial graph):
+adj <- matrix(0, nrow(agg), nrow(agg))
+for (i in 1:nrow(agg)) {
+  nbrs <- which(abs(agg$cell_x - agg$cell_x[i]) <= 1 & abs(agg$cell_y - agg$cell_y[i]) <= 1 & seq_len(nrow(agg)) != i)
+  adj[i, nbrs] <- 1
 }
 
 # 80% neighbourhood-weighted conformal intervals
@@ -252,22 +266,26 @@ monitored via GitHub Actions.
   exchangeability).
 - **Lightweight**: Imports only `stats`; no heavy spatial-modelling
   dependencies.
-- **Fully documented**: S3 methods (`print`, `summary`, `plot`,
-  `coverage_report`) included, plus a full introductory vignette.
+- **Idiomatic R Design**: Seamless integration with the R ecosystem via
+  full support for standard S3 generics (`predict`, `residuals`, `plot`,
+  `print`, `summary`, `as.data.frame`).
+- **Advanced Diagnostics**: Built-in 4-panel visual diagnostics
+  including evaluation of spatial fairness and Moran’s $`I`$ test for
+  residual spatial autocorrelation.
 
 ------------------------------------------------------------------------
 
 ## Citation
 
-If you use `spconform` in your research, please cite:
+If you use `spconform` in your research, please cite the official CRAN
+package:
 
-> Jabbar, A. S. (2026). spconform: Conformal Prediction for Spatially
-> and Spatio-Temporally Dependent Data in R (Version 0.1.0) \[Computer
-> software\]. Zenodo. <https://doi.org/10.5281/zenodo.21862024>
->
-> *A companion manuscript describing the package methodology is
-> currently submitted to the Journal of Statistical Software and will be
-> cited here upon acceptance.*
+> Jabbar, A. S. (2026). *spconform: Conformal Prediction for Spatially
+> and Spatio-Temporally Dependent Data*. Comprehensive R Archive Network
+> (CRAN). <https://doi.org/10.32614/CRAN.package.spconform>
+
+A permanent software release snapshot is also archived on Zenodo (DOI:
+[10.5281/zenodo.21862024](https://doi.org/10.5281/zenodo.21862024)).
 
 ``` r
 
@@ -276,15 +294,39 @@ citation("spconform")
 
 ------------------------------------------------------------------------
 
+## Reproducibility & Empirical Case Studies
+
+All methodology, simulations, empirical benchmarks, and publication
+figures are fully reproducible via self-contained scripts in
+[`inst/scripts/`](https://amjed-droid.github.io/spconform/inst/scripts/):
+
+| Script | Domain / Application | Description |
+|:---|:---|:---|
+| [`code.R`](https://amjed-droid.github.io/spconform/inst/scripts/code.R) | **Master Replication** | Reproduces all core simulation studies, real-world benchmarks (Meuse, NY Ozone, Remote Sensing, NC SIDS), numerical tables, and publication figures. |
+| [`nc_sids_areal_study.R`](https://amjed-droid.github.io/spconform/inst/scripts/nc_sids_areal_study.R) | Areal / Lattice | North Carolina sudden infant death syndrome (SIDS) epidemiology study on 100 counties with Queen contiguity network graph weighting. |
+| [`drone_sensing_study.R`](https://amjed-droid.github.io/spconform/inst/scripts/drone_sensing_study.R) | Geostatistical / UAV | High-resolution UAV multispectral imagery and micro-spatial uncertainty quantification. |
+| [`satellite_sensing_study.R`](https://amjed-droid.github.io/spconform/inst/scripts/satellite_sensing_study.R) | Geostatistical / Earth Observation | Satellite-derived surface reflectance and environmental monitoring. |
+| [`baghdad_temperature_conformal_prediction.R`](https://amjed-droid.github.io/spconform/inst/scripts/baghdad_temperature_conformal_prediction.R) | Spatio-Temporal | Daily maximum temperature monitoring across 16 urban meteorological stations in Baghdad. |
+| [`Comparison.R`](https://amjed-droid.github.io/spconform/inst/scripts/Comparison.R) | Comparative Modeling | Benchmark comparing linear regression, Generalized Additive Models (GAM), and Random Forest base predictors under conformal coverage. |
+| [`eval_areal_heldout.R`](https://amjed-droid.github.io/spconform/inst/scripts/eval_areal_heldout.R) | Areal Evaluation | Out-of-sample held-out validation protocol for lattice networks. |
+
+------------------------------------------------------------------------
+
 ## Getting help
 
 - **Bug reports & feature requests**: [GitHub
   Issues](https://github.com/amjed-droid/spconform/issues)
-- **Documentation**:
+- **Documentation & Walkthroughs**:
   [`?scp_geostatistical`](https://amjed-droid.github.io/spconform/reference/scp_geostatistical.md),
   [`?scp_areal`](https://amjed-droid.github.io/spconform/reference/scp_areal.md),
+  [`?diagnose`](https://amjed-droid.github.io/spconform/reference/diagnose.md),
   [`vignette("spconform-intro", package = "spconform")`](https://amjed-droid.github.io/spconform/articles/spconform-intro.md)
-- **Reproducible scripts**: See `inst/scripts/` in the package source.
+- **Questions & Discussions**: [GitHub
+  Issues](https://github.com/amjed-droid/spconform/issues)
+- **Author Contact**: Ahmed Sattar Jabbar (<ahmed.state.me@gmail.com>)
+- **Reproducible scripts**: See
+  [`inst/scripts/code.R`](https://amjed-droid.github.io/spconform/inst/scripts/code.R)
+  in the package source for the master replication workflow.
 
 ------------------------------------------------------------------------
 

@@ -4,13 +4,15 @@
 \alias{predict.spconform}
 \title{Extract Predictions and Intervals from an spconform Object}
 \usage{
-\method{predict}{spconform}(object, interval = c("none", "prediction"), ...)
+\method{predict}{spconform}(object, newdata = NULL, interval = c("none", "prediction"), ...)
 }
 \arguments{
 \item{object}{An object of class \code{"spconform"}.}
 
+\item{newdata}{Optional new spatial query locations.}
+
 \item{interval}{Character string specifying the type of prediction intervals
-to extract: \code{"none"} (default, point predictions only) or
+to extract: \code{"none"} (point predictions only) or
 \code{"prediction"} (matrix with fit, lwr, upr).}
 
 \item{...}{Further arguments passed to or from other methods.}
@@ -22,5 +24,6 @@ If \code{interval = "none"}, a numeric vector of point predictions.
 }
 \description{
 Extracts point predictions or prediction interval bounds from a fitted
-\code{spconform} object.
+\code{spconform} object. If \code{newdata} is provided and the object contains
+a fitted model, evaluates new prediction intervals.
 }

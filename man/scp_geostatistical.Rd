@@ -7,107 +7,88 @@
 scp_geostatistical(
   s_train,
   y_train,
-  s0,
-  pred_fun,
+  s0 = NULL,
+  pred_fun = NULL,
+  method = c("trend", "idw", "gam", "mean"),
+  coords = NULL,
   alpha = 0.1,
   split = 0.5,
   bandwidth = NULL,
+  auto_anisotropy = FALSE,
   t_train = NULL,
   t0 = NULL,
   temporal_bandwidth = NULL,
   k_neighbors = NULL,
+  parallel = FALSE,
+  n_cores = NULL,
+  batch_size = 2000,
   seed = NULL
 )
 }
 \arguments{
-\item{s_train}{Numeric matrix of training coordinates, one row per
-observation (e.g. longitude/latitude, or projected easting/northing).}
+\item{s_train}{Spatial coordinates of training observations: an \eqn{n \times 2}
+numeric matrix, a \code{data.frame} with coordinate columns, an \code{sf}
+point data frame, or an \code{sp} \code{SpatialPoints} object.}
 
 \item{y_train}{Numeric vector of training responses, same length as
-\code{nrow(s_train)}.}
+\code{s_train}, or character string giving the response column name in \code{s_train}.}
 
-\item{s0}{Numeric matrix of coordinates at which prediction intervals are
-desired, one row per target location.}
+\item{s0}{Optional spatial coordinates at which prediction intervals are desired: an
+\eqn{m \times 2} numeric matrix, \code{data.frame}, \code{sf} point object,
+or \code{sp} object. If \code{NULL}, returns a fitted model of class \code{"spconform_fit"}.}
 
-\item{pred_fun}{A function with signature \code{function(s_train, y_train,
-s_new)} that returns a numeric vector of point predictions for the
-locations in \code{s_new}, fitted using \code{s_train}/\code{y_train}.
-This lets the user plug in any spatial predictor (kriging, random
-forest, GAM, etc.); \code{spconform} handles only the conformal
-calibration layer.}
+\item{pred_fun}{Optional prediction function with signature \code{function(s_train, y_train, s_new)}
+or a character string specifying a built-in predictor (see \code{method}).
+If \code{NULL} (default), uses the built-in spatial method specified by \code{method}.}
+
+\item{method}{Character string specifying the built-in spatial predictor when \code{pred_fun}
+is \code{NULL}: \code{"trend"} (default; 2nd-degree spatial polynomial surface),
+\code{"idw"} (Inverse Distance Weighting), \code{"gam"} (Thin Plate Splines), or
+\code{"mean"} (global mean). See \code{\link{sp_predictor}}.}
+
+\item{coords}{Optional character vector of length 2 giving coordinate column
+names when \code{s_train} is a \code{data.frame} (e.g. \code{c("x", "y")}).}
 
 \item{alpha}{Miscoverage level; prediction intervals target
 \eqn{1 - \alpha} coverage. Default 0.1 (90 percent intervals).}
 
 \item{split}{Proportion of the training data used for model fitting; the
-remainder is used as the calibration set for conformal scores. Default
-0.5.}
+remainder is used as the calibration set for conformal scores. Default 0.5.}
 
 \item{bandwidth}{Optional spatial kernel bandwidth passed to
-\code{\link{spatial_kernel_weights}}; if \code{NULL}, chosen
-automatically per target location.}
+\code{\link{spatial_kernel_weights}}; if \code{NULL}, chosen automatically.}
 
-\item{t_train, t0, temporal_bandwidth}{Optional time indices (and temporal
-bandwidth) for spatio-temporal weighting; see
-\code{\link{spatial_kernel_weights}}.}
+\item{auto_anisotropy}{Logical; if \code{TRUE}, tests for directional geometric
+anisotropy and applies affine coordinate rotation and scaling (default \code{FALSE}).}
+
+\item{t_train, temporal_bandwidth}{Optional time indices (and temporal
+bandwidth) for spatio-temporal weighting; see \code{\link{spatial_kernel_weights}}.}
+
+\item{t0}{Optional time indices at target locations \code{s0}.}
 
 \item{k_neighbors}{Optional integer; number of nearest calibration neighbours
 to retain for localized calibration. Defaults to \code{NULL} (all units).}
 
-\item{seed}{Optional integer seed for the train/calibration split, for
-reproducibility.}
+\item{parallel}{Logical; if \code{TRUE}, parallelizes spatial kernel weight computation
+and interval evaluation across multiple CPU cores. Default is \code{FALSE}.}
+
+\item{n_cores}{Optional integer; number of worker CPU cores to use when \code{parallel = TRUE}.
+Defaults to \code{max(1, parallel::detectCores() - 1)}.}
+
+\item{batch_size}{Integer; batch size for block distance computation (default 2000).}
+
+\item{seed}{Optional integer seed for the train/calibration split, for reproducibility.}
 }
 \value{
-An object of class \code{"spconform"}, a list with components:
-  \describe{
-    \item{pred}{Point predictions at \code{s0}.}
-    \item{lower, upper}{Lower/upper prediction interval bounds at
-      \code{s0}.}
-    \item{alpha}{The requested miscoverage level.}
-    \item{s0}{The target coordinates.}
-    \item{call}{The matched call.}
-  }
+An object of class \code{"spconform"} (or \code{"spconform_fit"} if \code{s0 = NULL}).
 }
 \description{
 Constructs distribution-free prediction intervals at new spatial (or
 spatio-temporal) locations by combining split conformal prediction with
-spatial-distance kernel weights, relaxing the exchangeability assumption
-that standard conformal prediction relies on.
-}
-\details{
-This implements a localized split-conformal procedure in the spirit of
-Mao, Martin and Reich (2020, "Valid model-free spatial prediction") and
-subsequent spatio-temporal extensions: nonconformity scores from a
-held-out calibration set are combined into a weighted empirical quantile
-where weights decay with distance (in space, and optionally time) from
-the target location, so nearby, more relevant observations dominate the
-calibration of the interval while validity is retained under a local
-exchangeability argument.
-}
-\examples{
-set.seed(42)
-n <- 200
-s <- matrix(runif(2 * n), ncol = 2)
-f <- function(s) sin(4 * s[, 1]) + cos(3 * s[, 2])
-y <- f(s) + rnorm(n, sd = 0.3)
-
-idx <- sample(n, 150)
-s_train <- s[idx, ]; y_train <- y[idx]
-s0 <- s[-idx, ][1:10, ]
-
-pred_fun <- function(s_train, y_train, s_new) {
-  fit <- lm(y_train ~ s_train[, 1] + s_train[, 2] +
-              I(s_train[, 1]^2) + I(s_train[, 2]^2))
-  nd <- data.frame(s_train = I(s_new))
-  as.numeric(cbind(1, s_new[, 1], s_new[, 2], s_new[, 1]^2, s_new[, 2]^2) \%*\%
-               coef(fit))
-}
-
-out <- scp_geostatistical(s_train, y_train, s0, pred_fun, alpha = 0.1, seed = 1)
-print(out)
-
-}
-\references{
-Mao, H., Martin, R., and Reich, B. J. (2020). Valid model-free spatial
-prediction. \emph{arXiv:2006.15640}.
+spatial-distance kernel weights. Provides built-in spatial point predictors
+(spatial polynomial trend surfaces, IDW, GAM) so users are never forced to
+manually write predictive model wrappers. Natively supports simple feature
+(\code{sf}) points, \code{sp} SpatialPoints, data frames with coordinates, or raw matrices.
+If \code{s0 = NULL}, returns a fitted \code{\link{scp_fit}} model that can be queried
+on demand with \code{\link{predict.spconform_fit}}.
 }

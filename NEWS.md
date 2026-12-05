@@ -1,4 +1,38 @@
-# spconform 0.1.2
+# spconform 0.1.3
+
+* Direct Ingestion of Modern R Spatial Objects (`sf` & `sp`):
+  - Direct `sf` object support: Core functions (`scp_geostatistical()`, `scp_areal()`, and `diagnose()`) now directly accept Simple Feature (`sf`) objects (points, polygons, and multipolygons) without requiring users to manually extract coordinate matrices via `as.matrix()` or centroids.
+  - Native support for legacy `sp` objects (`SpatialPoints`, `SpatialPointsDataFrame`, and `SpatialPolygons`).
+  - Flexible `data.frame` handling with explicit column specification (`coords = c("x", "y")`) or automatic discovery of standard coordinate names (`lon`/`lat`/`x`/`y`).
+  - Automatic response column resolution when passed as a character column name string directly from the spatial data frame.
+  - Built-in Coordinate Reference System (CRS) consistency checking (`check_crs_match()`) emitting actionable warnings on projection mismatches.
+
+* Native Graph Adjacency from `spdep` (`nb` / `listw`) & Automated Contiguity:
+  - Zero-effort neighborhood graphs: `scp_areal()` directly accepts neighbor lists (`nb` class) and spatial weights (`listw` class) from the `spdep` package without requiring users to manually build adjacency matrices.
+  - Direct `sf` polygon contiguity: `scp_areal()` can directly ingest `sf` polygon datasets via `data` or as the primary argument (e.g. `scp_areal(nc, response = "SID74")`), automatically deriving the spatial adjacency structure without nested loops.
+  - New user-facing constructor `sp_adjacency()`: allows one-line creation of Queen and Rook binary contiguity matrices from `sf` polygons, `spdep::nb`, or `spdep::listw` objects.
+
+* Built-in Spatial Predictors & Zero-Configuration Execution:
+  - Eliminated mandatory `pred_fun`: `scp_geostatistical()` no longer requires users to manually write custom prediction functions; `pred_fun` now defaults to `NULL`, running an automated spatial polynomial trend surface out-of-the-box (`method = "trend"`).
+  - New user-facing constructor `sp_predictor()`: constructs standardized spatial point predictors with one-word method selection:
+    * `"trend"`: 2nd-degree spatial polynomial trend surface with rank-deficiency handling.
+    * `"idw"`: Inverse Distance Weighting interpolation with exact matching at observed points.
+    * `"gam"`: Spatial Thin Plate Regression Splines via `mgcv` (with graceful fallback to `"trend"`).
+    * `"mean"`: Global training mean baseline.
+  - Enhanced areal covariate integration: `scp_areal()` now automatically applies a spatial regression-kriging predictor (OLS trend + neighborhood residual smoothing) when covariates `X` are supplied and `pred_fun = NULL`.
+
+* Decoupled S3 Model Fitting & Predict Workflow (`scp_fit` & `predict.spconform_fit`):
+  - Model fitting decoupled from prediction: Introduced `scp_fit()` for fitting and calibrating conformal models without immediate query evaluation, adhering to idiomatic R modeling standards (`fit` -> `predict`).
+  - Native S3 `predict.spconform_fit()` method: allows querying prediction intervals on-demand at arbitrary query locations (`newdata`) with instant evaluation at any confidence level `alpha` (e.g. 0.05, 0.10, 0.20) without refitting the model or recomputing nonconformity scores.
+  - Seamless backward compatibility: calling `scp_geostatistical(s_train, y_train, s0 = NULL)` automatically returns a fitted `spconform_fit` model.
+  - Dedicated S3 methods: added informative `print.spconform_fit()`, `summary.spconform_fit()`, and `print.spconform_prediction()` methods.
+
+* High-Performance Vectorized Block Distances & Parallel Processing Engine:
+  - Vectorized distance matrix acceleration: replaced point-by-point `for` loop kernel weighting with fast BLAS matrix distance expansion ($\|s_0 - s\|^2 = \|s_0\|^2 + \|s\|^2 - 2 s_0 s^T$), delivering massive speedups for query points.
+  - One-time residual pre-sorting: calibration scores $r_i$ are pre-sorted once upfront ($O(1)$) instead of re-sorting $m$ times in the query loop.
+  - Memory-bounded batch chunking: introduced `batch_size = 2000` (user-configurable) to maintain a lean, constant memory footprint even on massive spatial grids ($50,000+$ locations).
+  - Native multi-core parallel processing: added `parallel = TRUE` and `n_cores` parameters in `predict.spconform_fit()` and `scp_geostatistical()` to automatically distribute spatial query batches across CPU cores with defensive socket fallbacks.
+
 
 * Bug Fixes & Robustness:
   - Resolved single-query coordinate vector bug in `scp_geostatistical()`: 1D coordinate vectors passed as `s0` are now properly coerced to a 1-row coordinate matrix matching training dimensions.

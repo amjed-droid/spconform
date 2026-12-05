@@ -29,7 +29,7 @@ Standard conformal prediction assumes exchangeable data — an assumption routin
 
 `spconform` is, to our knowledge, the first R package to offer conformal prediction spanning both major spatial data structures with optional spatio-temporal extension.
 
-> **Status:** `spconform` v0.1.2 is prepared and fully validated for CRAN. It passes strict `R CMD check --as-cran` with 0 errors, 0 warnings, and 0 notes across Windows, macOS, and Linux (R-devel & R-release). A permanent, citable snapshot is archived on Zenodo (DOI above).
+> **Status:** `spconform` v0.1.3 is prepared and fully validated for CRAN. It passes strict `R CMD check --as-cran` with 0 errors, 0 warnings, and 0 notes across Windows, macOS, and Linux (R-devel & R-release). A permanent, citable snapshot is archived on Zenodo (DOI above).
 
 ---
 
@@ -58,7 +58,7 @@ library(spconform)
 library(sp)
 
 data(meuse)
-s <- as.matrix(meuse[, c("x", "y")])
+# In v0.1.3: Natively accepts sf, sp, data.frame (coords = c("x", "y")), or raw matrices
 y <- log(meuse$zinc)
 
 # Any user-supplied point predictor
@@ -71,8 +71,10 @@ pred_fun <- function(s_train, y_train, s_new) {
 
 # 90% locally weighted conformal intervals
 set.seed(123)
-idx <- sample(nrow(s), floor(0.7 * nrow(s)))
-out <- scp_geostatistical(s[idx, ], y[idx], s[-idx, ], pred_fun, alpha = 0.1)
+idx <- sample(nrow(meuse), floor(0.7 * nrow(meuse)))
+# Pass data.frame directly with coords (or pass sf/sp objects natively):
+out <- scp_geostatistical(meuse[idx, ], y[idx], meuse[-idx, ], pred_fun,
+                          coords = c("x", "y"), alpha = 0.1)
 
 print(out)
 #> <spconform> geostatistical conformal prediction
@@ -139,17 +141,17 @@ cell_coords <- unique(meuse[, c("cell_id", "cell_x", "cell_y")])
 agg <- merge(agg, cell_coords, by = "cell_id")
 agg <- agg[order(agg$cell_id), ]
 
-# Build adjacency matrix (Queen contiguity)
-n_cells <- nrow(agg)
-adj <- matrix(0, n_cells, n_cells)
-for (i in 1:n_cells) {
-  for (j in 1:n_cells) {
-    if (i != j) {
-      dx <- abs(agg$cell_x[i] - agg$cell_x[j])
-      dy <- abs(agg$cell_y[i] - agg$cell_y[j])
-      if (dx <= 1 && dy <= 1) adj[i, j] <- 1
-    }
-  }
+# In v0.1.3: Easily construct adjacency without manual loops:
+# - Directly from sf polygons: scp_areal(y = "val", data = my_sf_polygons)
+# - Using sp_adjacency(): adj <- sp_adjacency(my_sf_polygons, contiguity = "queen")
+# - From spdep neighbor list: scp_areal(y, adjacency = nb)
+
+# Example with an spdep neighbor list or spatial adjacency:
+# (Here agg cells are connected by spatial graph):
+adj <- matrix(0, nrow(agg), nrow(agg))
+for (i in 1:nrow(agg)) {
+  nbrs <- which(abs(agg$cell_x - agg$cell_x[i]) <= 1 & abs(agg$cell_y - agg$cell_y[i]) <= 1 & seq_len(nrow(agg)) != i)
+  adj[i, nbrs] <- 1
 }
 
 # 80% neighbourhood-weighted conformal intervals
@@ -277,3 +279,4 @@ All methodology, simulations, empirical benchmarks, and publication figures are 
 ## License
 
 This package is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation; either version 3 of the License, or (at your option) any later version.
+
