@@ -39,6 +39,10 @@ with
 We illustrate the workflow on the `meuse` river dataset (Pebesma and
 Bivand 2005), a classic environmental spatial benchmark.
 
+Because the kernel weights depend on distances, we standardise the
+coordinates with [`scale()`](https://rdrr.io/r/base/scale.html) so that
+both axes contribute comparably.
+
 ``` r
 
 library(sp)
@@ -151,21 +155,23 @@ plot(out, y_true = y_test)
 
 ------------------------------------------------------------------------
 
-## 2. Comprehensive Diagnostic Suite (`diagnose()`)
+## 2. Diagnostic Suite (`diagnose()`)
 
-`spconform` includes an advanced spatial diagnostic tool that
-evaluates: 1. **Marginal Coverage** and the strictly proper **Winkler
-Interval Score (WIS)**. 2. **Spatial Residual Autocorrelation (Moran’s
-$`I`$)** to verify absence of unmodeled spatial error clustering. 3.
-**Conditional Coverage across Spatial Strata Quadrants**. 4. **Boundary
-Proximity Effects** via 2D convex hull geometric analysis.
+`spconform` includes a spatial diagnostic tool that evaluates:
+
+1.  **Marginal coverage** and the Winkler Interval Score (WIS).
+2.  **Spatial residual autocorrelation (Moran’s $`I`$)**, to check for
+    unmodelled spatial clustering of errors.
+3.  **Conditional coverage across spatial strata** (quadrants).
+4.  **Boundary proximity effects**, based on the 2D convex hull of the
+    locations.
 
 ``` r
 
 # Generate structured diagnostic object
 diag_res <- diagnose(out, y_true = y_test, s_test = s_test, plot = FALSE)
 
-# S3 print method displays text summary including Moran's I
+# S3 print method displays a text summary including Moran's I
 print(diag_res)
 #> ======================================================================
 #>   spconform Diagnostic Audit Report
@@ -202,7 +208,7 @@ print(diag_res)
 #>    * Mean = 1.0039 | Median = 1.0993 | SD = 0.1261 | Q90 = 1.0993 | Q95 = 1.0993
 #> ======================================================================
 
-# S3 plot method produces multi-panel spatial diagnostic layout
+# S3 plot method produces the multi-panel diagnostic layout
 plot(diag_res)
 ```
 
@@ -232,7 +238,7 @@ cell_coords <- unique(meuse[, c("cell_id", "cell_x", "cell_y")])
 agg <- merge(agg, cell_coords, by = "cell_id")
 agg <- agg[order(agg$cell_id), ]
 
-# Construct Rook/Queen graph adjacency matrix
+# Construct a Queen-contiguity adjacency matrix
 n_cells <- nrow(agg)
 adj <- matrix(0, n_cells, n_cells)
 for (i in 1:n_cells) {
@@ -245,7 +251,7 @@ for (i in 1:n_cells) {
   }
 }
 
-# Run 80% Areal Conformal Prediction
+# Run 80% areal conformal prediction
 out_areal <- scp_areal(y = agg$y, adjacency = adj, alpha = 0.20, decay = 1.0)
 print(out_areal)
 #> <spconform> areal conformal prediction
@@ -281,10 +287,11 @@ plot(out_areal, y_true = agg$y)
 
 ## 4. Implementation Notes
 
-`spconform` is written in base R and imports only `stats`, so it
-requires no compiler or external libraries. The packages `sp`, `knitr`
-and `rmarkdown` are suggested and are used only to build this vignette
-and run the extended examples.
+`spconform` is written in base R and uses only functions from the base
+packages `stats`, `graphics` and `grDevices`, so it requires no compiler
+or external libraries. The packages `sp`, `knitr` and `rmarkdown` are
+suggested and are used only to build this vignette and run the extended
+examples.
 
 ------------------------------------------------------------------------
 

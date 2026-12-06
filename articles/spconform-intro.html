@@ -110,6 +110,9 @@ with <code><a href="../reference/diagnose.html">diagnose()</a></code>.</p>
 <p>We illustrate the workflow on the <code>meuse</code> river dataset
 (Pebesma and Bivand 2005), a classic environmental spatial
 benchmark.</p>
+<p>Because the kernel weights depend on distances, we standardise the
+coordinates with <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code> so that both axes contribute
+comparably.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/edzer/sp/" class="external-link">sp</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">meuse</span><span class="op">)</span></span>
@@ -210,22 +213,30 @@ testing, generating 90% prediction intervals
 </div>
 </div>
 <div class="section level2">
-<h2 id="comprehensive-diagnostic-suite-diagnose">2. Comprehensive Diagnostic Suite (<code>diagnose()</code>)<a class="anchor" aria-label="anchor" href="#comprehensive-diagnostic-suite-diagnose"></a>
+<h2 id="diagnostic-suite-diagnose">2. Diagnostic Suite (<code>diagnose()</code>)<a class="anchor" aria-label="anchor" href="#diagnostic-suite-diagnose"></a>
 </h2>
-<p><code>spconform</code> includes an advanced spatial diagnostic tool
-that evaluates: 1. <strong>Marginal Coverage</strong> and the strictly
-proper <strong>Winkler Interval Score (WIS)</strong>. 2. <strong>Spatial
-Residual Autocorrelation (Moran’s
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>)</strong>
-to verify absence of unmodeled spatial error clustering. 3.
-<strong>Conditional Coverage across Spatial Strata Quadrants</strong>.
-4. <strong>Boundary Proximity Effects</strong> via 2D convex hull
-geometric analysis.</p>
+<p><code>spconform</code> includes a spatial diagnostic tool that
+evaluates:</p>
+<ol style="list-style-type: decimal">
+<li>
+<strong>Marginal coverage</strong> and the Winkler Interval Score
+(WIS).</li>
+<li>
+<strong>Spatial residual autocorrelation (Moran’s
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>)</strong>,
+to check for unmodelled spatial clustering of errors.</li>
+<li>
+<strong>Conditional coverage across spatial strata</strong>
+(quadrants).</li>
+<li>
+<strong>Boundary proximity effects</strong>, based on the 2D convex
+hull of the locations.</li>
+</ol>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Generate structured diagnostic object</span></span>
 <span><span class="va">diag_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/diagnose.html">diagnose</a></span><span class="op">(</span><span class="va">out</span>, y_true <span class="op">=</span> <span class="va">y_test</span>, s_test <span class="op">=</span> <span class="va">s_test</span>, plot <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># S3 print method displays text summary including Moran's I</span></span>
+<span><span class="co"># S3 print method displays a text summary including Moran's I</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">diag_res</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ======================================================================</span></span>
 <span><span class="co">#&gt;   spconform Diagnostic Audit Report</span></span>
@@ -262,7 +273,7 @@ geometric analysis.</p>
 <span><span class="co">#&gt;    * Mean = 1.0039 | Median = 1.0993 | SD = 0.1261 | Q90 = 1.0993 | Q95 = 1.0993</span></span>
 <span><span class="co">#&gt; ======================================================================</span></span>
 <span></span>
-<span><span class="co"># S3 plot method produces multi-panel spatial diagnostic layout</span></span>
+<span><span class="co"># S3 plot method produces the multi-panel diagnostic layout</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">diag_res</span><span class="op">)</span></span></code></pre></div>
 <p><img src="spconform-intro_files/figure-html/fig-diagnostics-1.png" class="r-plt" alt="" width="720" style="display: block; margin: auto;"></p>
 <hr>
@@ -288,7 +299,7 @@ graph adjacency matrices:</p>
 <span><span class="va">agg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://edzer.github.io/sp/reference/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">agg</span>, <span class="va">cell_coords</span>, by <span class="op">=</span> <span class="st">"cell_id"</span><span class="op">)</span></span>
 <span><span class="va">agg</span> <span class="op">&lt;-</span> <span class="va">agg</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">agg</span><span class="op">$</span><span class="va">cell_id</span><span class="op">)</span>, <span class="op">]</span></span>
 <span></span>
-<span><span class="co"># Construct Rook/Queen graph adjacency matrix</span></span>
+<span><span class="co"># Construct a Queen-contiguity adjacency matrix</span></span>
 <span><span class="va">n_cells</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">agg</span><span class="op">)</span></span>
 <span><span class="va">adj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">n_cells</span>, <span class="va">n_cells</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="va">n_cells</span><span class="op">)</span> <span class="op">{</span></span>
@@ -301,7 +312,7 @@ graph adjacency matrices:</p>
 <span>  <span class="op">}</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># Run 80% Areal Conformal Prediction</span></span>
+<span><span class="co"># Run 80% areal conformal prediction</span></span>
 <span><span class="va">out_areal</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scp_areal.html">scp_areal</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">agg</span><span class="op">$</span><span class="va">y</span>, adjacency <span class="op">=</span> <span class="va">adj</span>, alpha <span class="op">=</span> <span class="fl">0.20</span>, decay <span class="op">=</span> <span class="fl">1.0</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">out_areal</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;spconform&gt; areal conformal prediction</span></span>
@@ -332,9 +343,10 @@ graph adjacency matrices:</p>
 <div class="section level2">
 <h2 id="implementation-notes">4. Implementation Notes<a class="anchor" aria-label="anchor" href="#implementation-notes"></a>
 </h2>
-<p><code>spconform</code> is written in base R and imports only
-<code>stats</code>, so it requires no compiler or external libraries.
-The packages <code>sp</code>, <code>knitr</code> and
+<p><code>spconform</code> is written in base R and uses only functions
+from the base packages <code>stats</code>, <code>graphics</code> and
+<code>grDevices</code>, so it requires no compiler or external
+libraries. The packages <code>sp</code>, <code>knitr</code> and
 <code>rmarkdown</code> are suggested and are used only to build this
 vignette and run the extended examples.</p>
 <hr>
