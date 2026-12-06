@@ -9,7 +9,17 @@ structure.
 ## Usage
 
 ``` r
-scp_areal(y, X = NULL, adjacency, pred_fun = NULL, alpha = 0.1, decay = 1)
+scp_areal(
+  y,
+  X = NULL,
+  adjacency = NULL,
+  pred_fun = NULL,
+  alpha = 0.1,
+  decay = 1,
+  data = NULL,
+  response = NULL,
+  contiguity = c("queen", "rook")
+)
 ```
 
 ## Arguments
@@ -50,6 +60,21 @@ scp_areal(y, X = NULL, adjacency, pred_fun = NULL, alpha = 0.1, decay = 1)
   Decay rate for neighbourhood weights; see
   [`areal_neighbor_weights`](https://amjed-droid.github.io/spconform/reference/areal_neighbor_weights.md).
 
+- data:
+
+  Optional spatial data frame (e.g. `sf` polygon object) from which
+  adjacency and response values can be extracted automatically.
+
+- response:
+
+  Optional character string giving the response column name in `data` or
+  `y`.
+
+- contiguity:
+
+  Contiguity criterion when constructing adjacency from polygons:
+  `"queen"` (default) or `"rook"`.
+
 ## Value
 
 An object of class `"spconform"` (areal variant) with the same structure
@@ -71,6 +96,18 @@ If the effective neighbourhood weight for a target unit is vanishingly
 small (e.g., an isolated unit with no neighbours), the procedure falls
 back to an unweighted quantile over all other units and issues a
 warning.
+
+## References
+
+Mao, H., Martin, R., and Reich, B. J. (2024). Valid Conformal Prediction
+for Dependent Data. *Journal of the American Statistical Association*,
+119(546), 1269–1281.
+[doi:10.1080/01621459.2022.2147531](https://doi.org/10.1080/01621459.2022.2147531)
+.
+
+Susmann, H. P. (2024). Adaptive Conformal Prediction for Spatial Data.
+*Computo*, [doi:10.57750/edan-5f53](https://doi.org/10.57750/edan-5f53)
+.
 
 ## Examples
 

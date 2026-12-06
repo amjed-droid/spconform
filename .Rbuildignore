@@ -4,6 +4,8 @@
 ^\.RData$
 ^\.DS_Store$
 ^.*\.tar\.gz$
+^doc$
+^Meta$
 ^cran-comments\.md$
 ^\.github$
 ^LICENSE\.md$
@@ -46,6 +48,7 @@
 ^comments\.rtf$
 ^CRAN_RELEASE.*$
 ^mentor_endorsement_letter.*$
+^sample\.pdf$
 ^texput\.log$
 ^page[0-9].*$
 ^response_page.*$

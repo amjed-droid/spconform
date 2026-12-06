@@ -3,7 +3,7 @@ bibentry(
   title    = "spconform: Conformal Prediction for Spatially and Spatio-Temporally Dependent Data",
   author   = person(given = "Ahmed Sattar", family = "Jabbar", email = "ahmed.state.me@gmail.com", comment = c(ORCID = "0009-0006-4614-735X")),
   year     = "2026",
-  note     = "R package version 0.1.2",
+  note     = "R package version 0.1.3",
   url      = "https://CRAN.R-project.org/package=spconform",
   doi      = "10.32614/CRAN.package.spconform",
   header   = "To cite spconform in publications use:",
@@ -14,3 +14,4 @@ bibentry(
     "https://doi.org/10.32614/CRAN.package.spconform"
   )
 )
+

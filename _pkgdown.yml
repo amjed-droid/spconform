@@ -13,7 +13,7 @@ home:
   sidebar:
     structure: [links, license, community, citation, authors, dev]
   links:
-    - text: CRAN (v0.1.2)
+    - text: CRAN (v0.1.3)
       href: https://CRAN.R-project.org/package=spconform
     - text: Report a bug
       href: https://github.com/amjed-droid/spconform/issues
@@ -31,6 +31,8 @@ navbar:
       menu:
         - text: Introduction to spconform
           href: articles/spconform-intro.html
+        - text: Spatial Uncertainty for Climate & Ecosystem Models
+          href: articles/climate-ecosystem-uncertainty.html
         - text: Getting Help
           href: articles/getting-help.html
     help:
@@ -46,7 +48,10 @@ reference:
     desc: "Main spatial and spatio-temporal conformal prediction procedures"
     contents:
       - scp_geostatistical
+      - scp_fit
       - scp_areal
+      - sp_predictor
+      - sp_adjacency
 
   - title: "Spatial Diagnostics"
     desc: "Multi-panel diagnostic tools, spatial strata auditing, and coverage evaluation"
@@ -79,3 +84,4 @@ footer:
       <a href="https://doi.org/10.32614/CRAN.package.spconform">CRAN DOI</a> · 
       <a href="https://doi.org/10.5281/zenodo.21862024">Zenodo</a>
 
+
