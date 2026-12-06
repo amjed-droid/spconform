@@ -21,9 +21,10 @@ following the localized conformal framework of Mao, Martin and Reich
   for areal (lattice) data, implementing a neighbourhood-weighted
   leave-one-out conformal procedure based on graph adjacency structures.
 - [`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md)
-  for multi-panel diagnostics: marginal coverage, Winkler Interval Score
-  (WIS), conditional coverage across spatial strata, boundary effects,
-  and Moran’s $`I`$ for spatial residual autocorrelation.
+  for spatial diagnostics with a four-panel plot: marginal coverage,
+  Winkler Interval Score (WIS), conditional coverage across spatial
+  bins, boundary effects, and Moran’s $`I`$ for spatial residual
+  autocorrelation.
 
 Both procedures are **model-agnostic**: any point predictor (e.g.,
 random forest, kriging, GAM, splines) can be supplied. Coverage
@@ -162,7 +163,7 @@ plot(out, y_true = y_test)
 1.  **Marginal coverage** and the Winkler Interval Score (WIS).
 2.  **Spatial residual autocorrelation (Moran’s $`I`$)**, to check for
     unmodelled spatial clustering of errors.
-3.  **Conditional coverage across spatial strata** (quadrants).
+3.  **Conditional coverage across spatial bins**.
 4.  **Boundary proximity effects**, based on the 2D convex hull of the
     locations.
 
@@ -208,7 +209,7 @@ print(diag_res)
 #>    * Mean = 1.0039 | Median = 1.0993 | SD = 0.1261 | Q90 = 1.0993 | Q95 = 1.0993
 #> ======================================================================
 
-# S3 plot method produces the multi-panel diagnostic layout
+# S3 plot method produces the four-panel diagnostic layout
 plot(diag_res)
 ```
 

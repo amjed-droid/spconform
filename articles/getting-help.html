@@ -209,8 +209,9 @@ Neighbors (<code>k_neighbors</code>):</strong> In <code>spconform</code>
 0.1.2+, for large calibration datasets
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>&gt;</mo><mn>1000</mn></mrow><annotation encoding="application/x-tex">N &gt; 1000</annotation></semantics></math>),
 setting e.g. <code>k_neighbors = 50</code> restricts kernel weighting to
-the 50 closest calibration stations, accelerating computation up to 50x
-while preserving asymptotic validity.</li>
+the 50 closest calibration points, which can reduce computation for
+large calibration sets. The default (<code>k_neighbors = NULL</code>)
+uses all calibration points.</li>
 </ul>
 </div>
 <div class="section level3">
@@ -383,16 +384,17 @@ execution:</p>
 </ul>
 </div>
 <div class="section level4">
-<h4 id="issue-single-point-query-vector-treated-as-1d-vector-instead-of-1-row-matrix">Issue: Single-point query vector treated as 1D vector instead of
-1-row matrix<a class="anchor" aria-label="anchor" href="#issue-single-point-query-vector-treated-as-1d-vector-instead-of-1-row-matrix"></a>
+<h4 id="issue-versions-before-0-1-2-single-point-query-vector-treated-as-1d-vector-instead-of-1-row-matrix">Issue (versions before 0.1.2): Single-point query vector treated as
+1D vector instead of 1-row matrix<a class="anchor" aria-label="anchor" href="#issue-versions-before-0-1-2-single-point-query-vector-treated-as-1d-vector-instead-of-1-row-matrix"></a>
 </h4>
 <ul>
 <li><p><strong>Cause:</strong> Passing a simple coordinate vector
 <code>s0 = c(50.2, 14.3)</code> rather than a 1-row matrix or data
-frame.</p></li>
+frame. From version 0.1.2 onwards, such vectors are coerced to a 1-row
+matrix automatically.</p></li>
 <li>
-<p><strong>Fix:</strong> Coerce single query coordinates
-explicitly:</p>
+<p><strong>Fix:</strong> In older versions, update the package or
+coerce single query coordinates explicitly:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">s0</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">50.2</span>, <span class="fl">14.3</span><span class="op">)</span>, nrow <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
 </li>
@@ -610,7 +612,7 @@ RStudio<a class="anchor" aria-label="anchor" href="#warning-plot-margins-too-lar
 </h4>
 <ul>
 <li><p><strong>Cause:</strong> The diagnostic plot from
-<code><a href="../reference/diagnose.html">diagnose()</a></code> draws four panels at once, so it needs a
+<code><a href="../reference/diagnose.html">diagnose()</a></code> draws up to four panels at once, so it needs a
 reasonably large plotting window.</p></li>
 <li>
 <p><strong>Fix:</strong> Open an expanded graphic window before

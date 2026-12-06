@@ -91,9 +91,9 @@ kernels.</li>
 neighbourhood-weighted leave-one-out conformal procedure based on graph
 adjacency structures.</li>
 <li>
-<code><a href="../reference/diagnose.html">diagnose()</a></code> for multi-panel diagnostics: marginal
-coverage, Winkler Interval Score (WIS), conditional coverage across
-spatial strata, boundary effects, and Moran’s
+<code><a href="../reference/diagnose.html">diagnose()</a></code> for spatial diagnostics with a four-panel
+plot: marginal coverage, Winkler Interval Score (WIS), conditional
+coverage across spatial bins, boundary effects, and Moran’s
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
 for spatial residual autocorrelation.</li>
 </ul>
@@ -226,8 +226,7 @@ evaluates:</p>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>)</strong>,
 to check for unmodelled spatial clustering of errors.</li>
 <li>
-<strong>Conditional coverage across spatial strata</strong>
-(quadrants).</li>
+<strong>Conditional coverage across spatial bins</strong>.</li>
 <li>
 <strong>Boundary proximity effects</strong>, based on the 2D convex
 hull of the locations.</li>
@@ -273,7 +272,7 @@ hull of the locations.</li>
 <span><span class="co">#&gt;    * Mean = 1.0039 | Median = 1.0993 | SD = 0.1261 | Q90 = 1.0993 | Q95 = 1.0993</span></span>
 <span><span class="co">#&gt; ======================================================================</span></span>
 <span></span>
-<span><span class="co"># S3 plot method produces the multi-panel diagnostic layout</span></span>
+<span><span class="co"># S3 plot method produces the four-panel diagnostic layout</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">diag_res</span><span class="op">)</span></span></code></pre></div>
 <p><img src="spconform-intro_files/figure-html/fig-diagnostics-1.png" class="r-plt" alt="" width="720" style="display: block; margin: auto;"></p>
 <hr>

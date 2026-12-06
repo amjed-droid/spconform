@@ -78,8 +78,8 @@ binom.test(round(report$coverage * length(y_test)), length(y_test), p = 1 - out$
 - **$`k`$-Nearest Neighbors (`k_neighbors`):** In `spconform` 0.1.2+,
   for large calibration datasets ($`N > 1000`$), setting
   e.g. `k_neighbors = 50` restricts kernel weighting to the 50 closest
-  calibration stations, accelerating computation up to 50x while
-  preserving asymptotic validity.
+  calibration points, which can reduce computation for large calibration
+  sets. The default (`k_neighbors = NULL`) uses all calibration points.
 
 ### Q4: Does `spconform` support spatio-temporal data?
 
@@ -235,12 +235,14 @@ with their usual causes and fixes.
   stopifnot(ncol(s_train) == ncol(s0))
   ```
 
-#### Issue: Single-point query vector treated as 1D vector instead of 1-row matrix
+#### Issue (versions before 0.1.2): Single-point query vector treated as 1D vector instead of 1-row matrix
 
 - **Cause:** Passing a simple coordinate vector `s0 = c(50.2, 14.3)`
-  rather than a 1-row matrix or data frame.
+  rather than a 1-row matrix or data frame. From version 0.1.2 onwards,
+  such vectors are coerced to a 1-row matrix automatically.
 
-- **Fix:** Coerce single query coordinates explicitly:
+- **Fix:** In older versions, update the package or coerce single query
+  coordinates explicitly:
 
   ``` r
 
@@ -420,8 +422,8 @@ with their usual causes and fixes.
 
 - **Cause:** The diagnostic plot from
   [`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md)
-  draws four panels at once, so it needs a reasonably large plotting
-  window.
+  draws up to four panels at once, so it needs a reasonably large
+  plotting window.
 
 - **Fix:** Open an expanded graphic window before plotting, or extract
   numerical diagnostics without plotting:
