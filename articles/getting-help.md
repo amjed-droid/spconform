@@ -121,18 +121,18 @@ print(diag)
 
 ### 2. Winkler Interval Score (WIS)
 
-A strictly proper scoring rule balancing interval sharpness and
-miscoverage penalties:
+A scoring rule that combines interval width with a penalty for
+observations that fall outside the interval:
 ``` math
 \text{WIS}_\alpha(l, u, y) = (u - l) + \frac{2}{\alpha}(l - y)\mathbf{1}(y < l) + \frac{2}{\alpha}(y - u)\mathbf{1}(y > u)
 ```
 Lower scores indicate superior predictive performance (narrower
 intervals with minimal violations).
 
-### 3. Spatial Quadrant Stratification
+### 3. Spatial Bin Stratification
 
-Partitions the 2D spatial bounding box into $`n \times n`$ quadrants
-(default $`4 \times 4 = 16`$). \* Inspect whether any specific quadrant
+Partitions the 2D spatial bounding box into $`n \times n`$ spatial bins
+(default $`4 \times 4 = 16`$). \* Inspect whether any specific bin
 suffers severe localized under-coverage (e.g. coverage $`< 75\%`$). \*
 Local deficits often highlight unobserved spatial covariates or sharp
 topographical transitions.
@@ -211,12 +211,12 @@ pred_kriging <- function(s_train, y_train, s_new) {
 
 ## 5. Troubleshooting Common Errors & Warnings
 
-This section provides an exhaustive guide to diagnosing and resolving
-statistical, computational, and dimensional errors encountered across
+This section lists common errors and warnings from
 [`scp_geostatistical()`](https://amjed-droid.github.io/spconform/reference/scp_geostatistical.md),
-[`scp_areal()`](https://amjed-droid.github.io/spconform/reference/scp_areal.md),
+[`scp_areal()`](https://amjed-droid.github.io/spconform/reference/scp_areal.md)
 and
-[`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md).
+[`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md),
+with their usual causes and fixes.
 
 ------------------------------------------------------------------------
 
@@ -402,7 +402,7 @@ and
 - **Cause:** Calling `diagnose(out, y_true = y_test)` without providing
   query coordinates `s_test`. Without coordinates,
   [`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md)
-  cannot compute spatial quadrant partitions, convex hull boundaries, or
+  cannot compute spatial bin partitions, convex hull boundaries, or
   Moran’s $`I`$.
 
 - **Fix:** Always provide `s_test`:
@@ -418,10 +418,10 @@ and
 
 #### Warning: Plot margins too large or layout display clipped in RStudio
 
-- **Cause:** The multi-panel diagnostic plot
-  ([`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md))
-  renders 4 to 6 visual audits simultaneously, requiring adequate
-  display geometry.
+- **Cause:** The diagnostic plot from
+  [`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md)
+  draws four panels at once, so it needs a reasonably large plotting
+  window.
 
 - **Fix:** Open an expanded graphic window before plotting, or extract
   numerical diagnostics without plotting:
@@ -476,11 +476,20 @@ sessionInfo()
 
 ## 7. Citation & Academic Reference
 
-If you use **spconform** in academic research, please cite:
+If you use **spconform** in academic research, please cite it. The
+citation text and BibTeX entry for the installed version are available
+from R:
+
+``` r
+
+citation("spconform")
+```
+
+The entry below matches the official package title on CRAN:
 
 ``` bibtex
 @Manual{spconform2026,
-  title  = {spconform: Conformal Prediction for Spatially and Spatio-Temporally Dependent Data in R},
+  title  = {spconform: Conformal Prediction for Spatially and Spatio-Temporally Dependent Data},
   author = {Ahmed Sattar Jabbar},
   year   = {2026},
   note   = {R package version 0.1.2},
