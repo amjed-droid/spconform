@@ -7,7 +7,7 @@ DOI](https://img.shields.io/badge/DOI-10.32614%2FCRAN.package.spconform-blue.svg
 [![R-CMD-check](https://github.com/amjed-droid/spconform/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/amjed-droid/spconform/actions/workflows/R-CMD-check.yaml)
 [![License: GPL
 v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://cran.r-project.org/web/licenses/GPL-3)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21862024.svg)](https://doi.org/10.5281/zenodo.21862024)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24898171.svg)](https://doi.org/10.5281/zenodo.21862024)
 [![CRAN RStudio mirror
 downloads](https://cranlogs.r-pkg.org/badges/grand-total/spconform)](https://r-pkg.org/pkg/spconform)
 
