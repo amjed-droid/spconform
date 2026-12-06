@@ -13,7 +13,7 @@ home:
   sidebar:
     structure: [links, license, community, citation, authors, dev]
   links:
-    - text: CRAN (v0.1.3)
+    - text: CRAN (v0.2.0)
       href: https://CRAN.R-project.org/package=spconform
     - text: Report a bug
       href: https://github.com/amjed-droid/spconform/issues
