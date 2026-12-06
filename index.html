@@ -140,7 +140,7 @@
 </table>
 <p><code>spconform</code> is, to our knowledge, the first R package to offer conformal prediction spanning both major spatial data structures with optional spatio-temporal extension.</p>
 <blockquote>
-<p><strong>Status:</strong> <code>spconform</code> v0.1.3 is prepared and fully validated for CRAN. It passes strict <code>R CMD check --as-cran</code> with 0 errors, 0 warnings, and 0 notes across Windows, macOS, and Linux (R-devel &amp; R-release). A permanent, citable snapshot is archived on Zenodo (DOI above).</p>
+<p><strong>Status:</strong> <code>spconform</code> v0.2.0 is prepared and fully validated for CRAN. It passes strict <code>R CMD check --as-cran</code> with 0 errors, 0 warnings, and 0 notes across Windows, macOS, and Linux (R-devel &amp; R-release). A permanent, citable snapshot is archived on Zenodo (DOI above).</p>
 </blockquote>
 <hr>
 </div>
@@ -167,7 +167,7 @@
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/edzer/sp/" class="external-link">sp</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">meuse</span><span class="op">)</span></span>
-<span><span class="co"># In v0.1.3: Natively accepts sf, sp, data.frame (coords = c("x", "y")), or raw matrices</span></span>
+<span><span class="co"># In v0.2.0: Natively accepts sf, sp, data.frame (coords = c("x", "y")), or raw matrices</span></span>
 <span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="va">meuse</span><span class="op">$</span><span class="va">zinc</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Any user-supplied point predictor</span></span>
@@ -249,7 +249,7 @@
 <span><span class="va">agg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://edzer.github.io/sp/reference/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">agg</span>, <span class="va">cell_coords</span>, by <span class="op">=</span> <span class="st">"cell_id"</span><span class="op">)</span></span>
 <span><span class="va">agg</span> <span class="op">&lt;-</span> <span class="va">agg</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">agg</span><span class="op">$</span><span class="va">cell_id</span><span class="op">)</span>, <span class="op">]</span></span>
 <span></span>
-<span><span class="co"># In v0.1.3: Easily construct adjacency without manual loops:</span></span>
+<span><span class="co"># In v0.2.0: Easily construct adjacency without manual loops:</span></span>
 <span><span class="co"># - Directly from sf polygons: scp_areal(y = "val", data = my_sf_polygons)</span></span>
 <span><span class="co"># - Using sp_adjacency(): adj &lt;- sp_adjacency(my_sf_polygons, contiguity = "queen")</span></span>
 <span><span class="co"># - From spdep neighbor list: scp_areal(y, adjacency = nb)</span></span>
