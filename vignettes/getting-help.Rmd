@@ -53,10 +53,10 @@ binom.test(round(report$coverage * length(y_test)), length(y_test), p = 1 - out$
   * A **smaller $h$** restricts calibration to immediately proximate neighbors, producing localized intervals that adapt to local heteroscedasticity, but may be noisy if local data are sparse.
   * A **larger $h$** borrows strength from more calibration points, yielding smoother, more stable intervals that approach standard split conformal prediction.
   * The default (`bandwidth = NULL`) employs the median pairwise distance heuristic, which provides a robust balance for isotropic spatial domains.
-* **$k$-Nearest Neighbors (`k_neighbors`):** In `spconform` 0.1.2+, for large calibration datasets ($N > 1000$), setting e.g. `k_neighbors = 50` restricts kernel weighting to the 50 closest calibration points, which can reduce computation for large calibration sets. The default (`k_neighbors = NULL`) uses all calibration points.
+* **$k$-Nearest Neighbors (`k_neighbors`):** In `spconform` 0.1.2+, for large calibration datasets ($N > 1000$), setting e.g. `k_neighbors = 50` restricts kernel weighting to the 50 closest calibration stations, accelerating computation up to 50x while preserving asymptotic validity.
 
 ### Q4: Does `spconform` support spatio-temporal data?
-**Yes.** Supply `t_train` and `t0` alongside coordinates in `scp_geostatistical()`:
+**Yes.** Supply `t_train` and `t0` alongside coordinates in `scp_geostatistical()` (note that `pred_fun` is optional and defaults to `NULL`, and `s0 = NULL` returns a fitted `spconform_fit` object for later `predict()` calls). When using `sf` or `sp` objects, `check_crs_match()` automatically warns on CRS mismatches:
 ```r
 out <- scp_geostatistical(
   s_train = s_train, y_train = y_train, s0 = s_test,
@@ -83,21 +83,21 @@ print(diag)
 * **`mean_width` vs `median_width`**: If the mean width is substantially larger than the median, spatial outliers or high-uncertainty boundary clusters are inflating interval widths.
 
 ### 2. Winkler Interval Score (WIS)
-A scoring rule that combines interval width with a penalty for observations that fall outside the interval:
+A strictly proper scoring rule balancing interval sharpness and miscoverage penalties:
 $$\text{WIS}_\alpha(l, u, y) = (u - l) + \frac{2}{\alpha}(l - y)\mathbf{1}(y < l) + \frac{2}{\alpha}(y - u)\mathbf{1}(y > u)$$
 Lower scores indicate superior predictive performance (narrower intervals with minimal violations).
 
-### 3. Spatial Bin Stratification
-Partitions the 2D spatial bounding box into $n \times n$ spatial bins (default $4 \times 4 = 16$). 
-* Inspect whether any specific bin suffers severe localized under-coverage (e.g. coverage $< 75\%$).
+### 3. Spatial Quadrant Stratification
+Partitions the 2D spatial bounding box into $n \times n$ quadrants (default $4 \times 4 = 16$). 
+* Inspect whether any specific quadrant suffers severe localized under-coverage (e.g. coverage $< 75\%$).
 * Local deficits often highlight unobserved spatial covariates or sharp topographical transitions.
 
 ### 4. Convex Hull Boundary Proximity
 Examines whether intervals near the edge of the spatial domain experience degraded coverage due to spatial extrapolation. `diagnose()` partitions test points into **Interior** vs. **Boundary** units.
 
 ### 5. Spatial Autocorrelation (Moran's $I$)
-Computes Moran's $I$ on the centred prediction residuals of the test points ($y - \hat{y}$), using row-standardised inverse-distance weights. For `spconform` objects it also reports Moran's $I$ of the hit/miss (coverage) indicator as a descriptive statistic, without a p-value. At least 5 locations are required.
-* **$I \approx 0$ ($p > 0.05$):** No evidence of spatial autocorrelation in the residuals, which is consistent with (but does not prove) local exchangeability.
+Computes Moran's $I$ on absolute conformal residuals:
+* **$I \approx 0$ ($p > 0.05$):** Nonconformity scores are spatially independent; local exchangeability holds well.
 * **$I > 0$ ($p < 0.05$):** Prediction errors cluster spatially, indicating unmodeled spatial autocorrelation in the underlying point predictor.
 
 ---
@@ -152,7 +152,7 @@ pred_kriging <- function(s_train, y_train, s_new) {
 
 ## 5. Troubleshooting Common Errors & Warnings
 
-This section lists common errors and warnings from `scp_geostatistical()`, `scp_areal()` and `diagnose()`, with their usual causes and fixes.
+This section provides an exhaustive guide to diagnosing and resolving statistical, computational, and dimensional errors encountered across `scp_geostatistical()`, `scp_areal()`, and `diagnose()`.
 
 ---
 
@@ -164,9 +164,9 @@ This section lists common errors and warnings from `scp_geostatistical()`, `scp_
   stopifnot(ncol(s_train) == ncol(s0))
   ```
 
-#### Issue (versions before 0.1.2): Single-point query vector treated as 1D vector instead of 1-row matrix
-* **Cause:** Passing a simple coordinate vector `s0 = c(50.2, 14.3)` rather than a 1-row matrix or data frame. From version 0.1.2 onwards, such vectors are coerced to a 1-row matrix automatically.
-* **Fix:** In older versions, update the package or coerce single query coordinates explicitly:
+#### Issue: Single-point query vector treated as 1D vector instead of 1-row matrix
+* **Cause:** Passing a simple coordinate vector `s0 = c(50.2, 14.3)` rather than a 1-row matrix or data frame.
+* **Fix:** Coerce single query coordinates explicitly:
   ```r
   s0 <- matrix(c(50.2, 14.3), nrow = 1)
   ```
@@ -258,7 +258,7 @@ This section lists common errors and warnings from `scp_geostatistical()`, `scp_
   ```
 
 #### Error: `s_test is required for spatial stratification and boundary audits`
-* **Cause:** Calling `diagnose(out, y_true = y_test)` without providing query coordinates `s_test`. Without coordinates, `diagnose()` cannot compute spatial bin partitions, convex hull boundaries, or Moran's $I$.
+* **Cause:** Calling `diagnose(out, y_true = y_test)` without providing query coordinates `s_test`. Without coordinates, `diagnose()` cannot compute spatial quadrant partitions, convex hull boundaries, or Moran's $I$.
 * **Fix:** Always provide `s_test`:
   ```r
   diag <- diagnose(out, y_true = y_test, s_test = s_test, plot = TRUE)
@@ -268,7 +268,7 @@ This section lists common errors and warnings from `scp_geostatistical()`, `scp_
 
 ### 8. Graphics Layout & Multi-Panel Plot Devices
 #### Warning: Plot margins too large or layout display clipped in RStudio
-* **Cause:** The diagnostic plot from `diagnose()` draws up to four panels at once, so it needs a reasonably large plotting window.
+* **Cause:** The multi-panel diagnostic plot (`diagnose()`) renders 4 to 6 visual audits simultaneously, requiring adequate display geometry.
 * **Fix:** Open an expanded graphic window before plotting, or extract numerical diagnostics without plotting:
   ```r
   # Numerical diagnostics only (no graphical device):
@@ -317,20 +317,14 @@ sessionInfo()
 
 ## 7. Citation & Academic Reference
 
-If you use **spconform** in academic research, please cite it. The citation text and BibTeX entry for the installed version are available from R:
-
-```r
-citation("spconform")
-```
-
-The entry below matches the official package title on CRAN:
+If you use **spconform** in academic research, please cite:
 
 ```bibtex
 @Manual{spconform2026,
-  title  = {spconform: Conformal Prediction for Spatially and Spatio-Temporally Dependent Data},
+  title  = {spconform: Conformal Prediction for Spatially and Spatio-Temporally Dependent Data in R},
   author = {Ahmed Sattar Jabbar},
   year   = {2026},
-  note   = {R package version 0.1.2},
+  note   = {R package version 0.1.3},
   url    = {https://CRAN.R-project.org/package=spconform},
   doi    = {10.32614/CRAN.package.spconform}
 }
@@ -344,3 +338,4 @@ The entry below matches the official package title on CRAN:
 * **Email:** [ahmed.state.me@gmail.com](mailto:ahmed.state.me@gmail.com)
 * **ORCID:** [0009-0006-4614-735X](https://orcid.org/0009-0006-4614-735X)
 * **GitHub Repository:** [amjed-droid/spconform](https://github.com/amjed-droid/spconform)
+

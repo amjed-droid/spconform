@@ -46,7 +46,7 @@ spatial_moran <- function(object, y_true, s_test) {
   }
 
   y_true <- as.vector(as.numeric(y_true))
-  s_test <- as.matrix(s_test)
+  s_test <- extract_spatial_coords(s_test, arg_name = "s_test")
   n <- length(y_true)
 
   if (length(pred) != n) {
@@ -82,7 +82,13 @@ spatial_moran <- function(object, y_true, s_test) {
 
   if (denominator > 0 && s0_w > 0) {
     moran_i <- (n / s0_w) * (numerator / denominator)
-    var_i <- (n^2) / (s0_w^2 * (n^2 - 1))
+    # Full Cliff & Ord (1981) randomization variance
+    s1_w <- 0.5 * sum((W_norm + t(W_norm))^2)
+    s2_w <- sum((rowSums(W_norm) + colSums(W_norm))^2)
+    b2 <- n * sum(z_res^4) / (denominator^2)
+    var_i <- (n * ((n^2 - 3 * n + 3) * s1_w - n * s2_w + 3 * s0_w^2) -
+      b2 * ((n^2 - n) * s1_w - 2 * n * s2_w + 6 * s0_w^2)) /
+      ((n - 1) * (n - 2) * (n - 3) * s0_w^2) - exp_i^2
     z_score <- (moran_i - exp_i) / sqrt(pmax(1e-8, var_i))
     p_val <- 2 * (1 - stats::pnorm(abs(z_score)))
   }
@@ -161,7 +167,7 @@ print.spconform_moran <- function(x, ...) {
 #' @export
 boundary_diagnostics <- function(object, y_true, s_test) {
   if (!inherits(object, "spconform")) stop("'object' must be of class 'spconform'")
-  s_test <- as.matrix(s_test)
+  s_test <- extract_spatial_coords(s_test, arg_name = "s_test")
   y_true <- as.numeric(y_true)
   n <- length(object$pred)
 
@@ -270,7 +276,7 @@ plot.spconform_boundary <- function(x, ...) {
 #' @export
 strata_diagnostics <- function(object, y_true, s_test, n_bins = 4) {
   if (!inherits(object, "spconform")) stop("'object' must be of class 'spconform'")
-  s_test <- as.matrix(s_test)
+  s_test <- extract_spatial_coords(s_test, arg_name = "s_test")
   y_true <- as.numeric(y_true)
   n <- length(object$pred)
 
