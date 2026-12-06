@@ -53,7 +53,7 @@ binom.test(round(report$coverage * length(y_test)), length(y_test), p = 1 - out$
   * A **smaller $h$** restricts calibration to immediately proximate neighbors, producing localized intervals that adapt to local heteroscedasticity, but may be noisy if local data are sparse.
   * A **larger $h$** borrows strength from more calibration points, yielding smoother, more stable intervals that approach standard split conformal prediction.
   * The default (`bandwidth = NULL`) employs the median pairwise distance heuristic, which provides a robust balance for isotropic spatial domains.
-* **$k$-Nearest Neighbors (`k_neighbors`):** In `spconform` 0.1.2+, for large calibration datasets ($N > 1000$), setting e.g. `k_neighbors = 50` restricts kernel weighting to the 50 closest calibration stations, accelerating computation up to 50x while preserving asymptotic validity.
+* **$k$-Nearest Neighbors (`k_neighbors`):** In `spconform` 0.1.2+, for large calibration datasets ($N > 1000$), setting e.g. `k_neighbors = 50` restricts kernel weighting to the 50 closest calibration points, which can reduce computation for large calibration sets. The default (`k_neighbors = NULL`) uses all calibration points.
 
 ### Q4: Does `spconform` support spatio-temporal data?
 **Yes.** Supply `t_train` and `t0` alongside coordinates in `scp_geostatistical()`:
@@ -164,9 +164,9 @@ This section lists common errors and warnings from `scp_geostatistical()`, `scp_
   stopifnot(ncol(s_train) == ncol(s0))
   ```
 
-#### Issue: Single-point query vector treated as 1D vector instead of 1-row matrix
-* **Cause:** Passing a simple coordinate vector `s0 = c(50.2, 14.3)` rather than a 1-row matrix or data frame.
-* **Fix:** Coerce single query coordinates explicitly:
+#### Issue (versions before 0.1.2): Single-point query vector treated as 1D vector instead of 1-row matrix
+* **Cause:** Passing a simple coordinate vector `s0 = c(50.2, 14.3)` rather than a 1-row matrix or data frame. From version 0.1.2 onwards, such vectors are coerced to a 1-row matrix automatically.
+* **Fix:** In older versions, update the package or coerce single query coordinates explicitly:
   ```r
   s0 <- matrix(c(50.2, 14.3), nrow = 1)
   ```
@@ -268,7 +268,7 @@ This section lists common errors and warnings from `scp_geostatistical()`, `scp_
 
 ### 8. Graphics Layout & Multi-Panel Plot Devices
 #### Warning: Plot margins too large or layout display clipped in RStudio
-* **Cause:** The diagnostic plot from `diagnose()` draws four panels at once, so it needs a reasonably large plotting window.
+* **Cause:** The diagnostic plot from `diagnose()` draws up to four panels at once, so it needs a reasonably large plotting window.
 * **Fix:** Open an expanded graphic window before plotting, or extract numerical diagnostics without plotting:
   ```r
   # Numerical diagnostics only (no graphical device):
