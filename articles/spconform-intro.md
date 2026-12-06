@@ -7,29 +7,30 @@ library(spconform)
 
 ## Overview
 
-`spconform` provides distribution-free, finite-sample prediction
-intervals for spatial and spatio-temporally dependent data by relaxing
-the standard exchangeability assumption. It provides two foundational
-procedures:
+`spconform` provides distribution-free, model-agnostic prediction
+intervals for spatially and spatio-temporally dependent data. It relaxes
+the standard exchangeability assumption by using spatial proximity,
+following the localized conformal framework of Mao, Martin and Reich
+(2024). The package offers two procedures and a diagnostic tool:
 
 - [`scp_geostatistical()`](https://amjed-droid.github.io/spconform/reference/scp_geostatistical.md)
   for point-referenced (geostatistical) data, implementing locally
-  weighted split conformal prediction with spatial (and spatio-temporal)
-  distance kernels.
+  weighted split conformal prediction with spatial (and optionally
+  spatio-temporal) distance kernels.
 - [`scp_areal()`](https://amjed-droid.github.io/spconform/reference/scp_areal.md)
-  for areal (lattice) data, implementing neighbourhood-weighted
-  leave-one-out conformal prediction based on graph adjacency
-  structures.
+  for areal (lattice) data, implementing a neighbourhood-weighted
+  leave-one-out conformal procedure based on graph adjacency structures.
 - [`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md)
-  for comprehensive multi-panel diagnostics: assessing marginal
-  validity, Winkler Interval Score (WIS) sharpness, conditional coverage
-  across spatial strata, boundary effects, and Moran’s $`I`$ spatial
-  residual autocorrelation.
+  for multi-panel diagnostics: marginal coverage, Winkler Interval Score
+  (WIS), conditional coverage across spatial strata, boundary effects,
+  and Moran’s $`I`$ for spatial residual autocorrelation.
 
-Both procedures are **model-agnostic**: you can supply any point
-predictor (e.g., Random Forest, Kriging, GAM, Splines, or Neural
-Networks), and `spconform` constructs finite-sample valid prediction
-intervals regardless of model misspecification.
+Both procedures are **model-agnostic**: any point predictor (e.g.,
+random forest, kriging, GAM, splines) can be supplied. Coverage
+properties rely on the local exchangeability conditions of the
+underlying framework, so they should be checked empirically, for example
+with
+[`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md).
 
 ------------------------------------------------------------------------
 
@@ -278,15 +279,12 @@ plot(out_areal, y_true = agg$y)
 
 ------------------------------------------------------------------------
 
-## 4. Software Architecture & Portability
+## 4. Implementation Notes
 
-`spconform` is implemented in 100% pure Base R (importing only standard
-`stats`, `graphics`, and `grDevices`), ensuring: - **Zero Heavy
-Dependencies**: Installs instantly without compilers or external C++
-libraries. - **Universal Portability**: 13/13 Green status across all
-Linux, macOS (Apple Silicon & Intel), and Windows platforms. - **Strict
-Reproducibility**: Autonomous execution scripts that replicate all
-findings in sub-second speeds.
+`spconform` is written in base R and imports only `stats`, so it
+requires no compiler or external libraries. The packages `sp`, `knitr`
+and `rmarkdown` are suggested and are used only to build this vignette
+and run the extended examples.
 
 ------------------------------------------------------------------------
 

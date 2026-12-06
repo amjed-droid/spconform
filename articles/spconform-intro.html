@@ -74,31 +74,34 @@
 <div class="section level2">
 <h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
-<p><code>spconform</code> provides distribution-free, finite-sample
-prediction intervals for spatial and spatio-temporally dependent data by
-relaxing the standard exchangeability assumption. It provides two
-foundational procedures:</p>
+<p><code>spconform</code> provides distribution-free, model-agnostic
+prediction intervals for spatially and spatio-temporally dependent data.
+It relaxes the standard exchangeability assumption by using spatial
+proximity, following the localized conformal framework of Mao, Martin
+and Reich (2024). The package offers two procedures and a diagnostic
+tool:</p>
 <ul>
 <li>
 <code><a href="../reference/scp_geostatistical.html">scp_geostatistical()</a></code> for point-referenced
 (geostatistical) data, implementing locally weighted split conformal
-prediction with spatial (and spatio-temporal) distance kernels.</li>
+prediction with spatial (and optionally spatio-temporal) distance
+kernels.</li>
 <li>
-<code><a href="../reference/scp_areal.html">scp_areal()</a></code> for areal (lattice) data, implementing
-neighbourhood-weighted leave-one-out conformal prediction based on graph
+<code><a href="../reference/scp_areal.html">scp_areal()</a></code> for areal (lattice) data, implementing a
+neighbourhood-weighted leave-one-out conformal procedure based on graph
 adjacency structures.</li>
 <li>
-<code><a href="../reference/diagnose.html">diagnose()</a></code> for comprehensive multi-panel diagnostics:
-assessing marginal validity, Winkler Interval Score (WIS) sharpness,
-conditional coverage across spatial strata, boundary effects, and
-Moran’s
+<code><a href="../reference/diagnose.html">diagnose()</a></code> for multi-panel diagnostics: marginal
+coverage, Winkler Interval Score (WIS), conditional coverage across
+spatial strata, boundary effects, and Moran’s
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
-spatial residual autocorrelation.</li>
+for spatial residual autocorrelation.</li>
 </ul>
-<p>Both procedures are <strong>model-agnostic</strong>: you can supply
-any point predictor (e.g., Random Forest, Kriging, GAM, Splines, or
-Neural Networks), and <code>spconform</code> constructs finite-sample
-valid prediction intervals regardless of model misspecification.</p>
+<p>Both procedures are <strong>model-agnostic</strong>: any point
+predictor (e.g., random forest, kriging, GAM, splines) can be supplied.
+Coverage properties rely on the local exchangeability conditions of the
+underlying framework, so they should be checked empirically, for example
+with <code><a href="../reference/diagnose.html">diagnose()</a></code>.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -327,16 +330,13 @@ graph adjacency matrices:</p>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="software-architecture-portability">4. Software Architecture &amp; Portability<a class="anchor" aria-label="anchor" href="#software-architecture-portability"></a>
+<h2 id="implementation-notes">4. Implementation Notes<a class="anchor" aria-label="anchor" href="#implementation-notes"></a>
 </h2>
-<p><code>spconform</code> is implemented in 100% pure Base R (importing
-only standard <code>stats</code>, <code>graphics</code>, and
-<code>grDevices</code>), ensuring: - <strong>Zero Heavy
-Dependencies</strong>: Installs instantly without compilers or external
-C++ libraries. - <strong>Universal Portability</strong>: 13/13 Green
-status across all Linux, macOS (Apple Silicon &amp; Intel), and Windows
-platforms. - <strong>Strict Reproducibility</strong>: Autonomous
-execution scripts that replicate all findings in sub-second speeds.</p>
+<p><code>spconform</code> is written in base R and imports only
+<code>stats</code>, so it requires no compiler or external libraries.
+The packages <code>sp</code>, <code>knitr</code> and
+<code>rmarkdown</code> are suggested and are used only to build this
+vignette and run the extended examples.</p>
 <hr>
 </div>
 <div class="section level2">
