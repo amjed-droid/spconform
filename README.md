@@ -6,6 +6,7 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://cran.r-project.org/web/licenses/GPL-3)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21862024.svg)](https://doi.org/10.5281/zenodo.21862024)
 [![CRAN RStudio mirror downloads](https://cranlogs.r-pkg.org/badges/grand-total/spconform)](https://r-pkg.org/pkg/spconform)
+[![CRAN Task View: Spatial](https://img.shields.io/badge/CRAN%20Task%20View-Spatial-blue.svg)](https://CRAN.R-project.org/view=Spatial)
 
 
 **Conformal Prediction for Spatially and Spatio-Temporally Dependent Data in R**
@@ -29,7 +30,11 @@ Standard conformal prediction assumes exchangeable data — an assumption routin
 
 `spconform` is, to our knowledge, the first R package to offer conformal prediction spanning both major spatial data structures with optional spatio-temporal extension.
 
-> **Status:** `spconform` v0.1.2 is prepared and fully validated for CRAN. It passes strict `R CMD check --as-cran` with 0 errors, 0 warnings, and 0 notes across Windows, macOS, and Linux (R-devel & R-release). A permanent, citable snapshot is archived on Zenodo (DOI above).
+> **Status:** `spconform` is available on [CRAN](https://CRAN.R-project.org/package=spconform)
+> and is listed in the [CRAN Task View: Analysis of Spatial Data](https://CRAN.R-project.org/view=Spatial)
+> under *Machine learning of spatial data*. It passes `R CMD check --as-cran` with
+> 0 errors, 0 warnings, and 0 notes on Windows, macOS, and Linux (R-devel and R-release).
+> A permanent, citable snapshot is archived on Zenodo (DOI above).
 
 ---
 
