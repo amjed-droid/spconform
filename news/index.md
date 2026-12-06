@@ -1,5 +1,109 @@
 # Changelog
 
+## spconform 0.2.0
+
+- Direct Ingestion of Modern R Spatial Objects (`sf` & `sp`):
+  - Direct `sf` object support: Core functions
+    ([`scp_geostatistical()`](https://amjed-droid.github.io/spconform/reference/scp_geostatistical.md),
+    [`scp_areal()`](https://amjed-droid.github.io/spconform/reference/scp_areal.md),
+    and
+    [`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md))
+    now directly accept Simple Feature (`sf`) objects (points, polygons,
+    and multipolygons) without requiring users to manually extract
+    coordinate matrices via
+    [`as.matrix()`](https://rdrr.io/r/base/matrix.html) or centroids.
+  - Native support for legacy `sp` objects (`SpatialPoints`,
+    `SpatialPointsDataFrame`, and `SpatialPolygons`).
+  - Flexible `data.frame` handling with explicit column specification
+    (`coords = c("x", "y")`) or automatic discovery of standard
+    coordinate names (`lon`/`lat`/`x`/`y`).
+  - Automatic response column resolution when passed as a character
+    column name string directly from the spatial data frame.
+  - Built-in Coordinate Reference System (CRS) consistency checking
+    (`check_crs_match()`) emitting actionable warnings on projection
+    mismatches.
+- Graph Adjacency from `spdep` (`nb` / `listw`) & Automated Contiguity:
+  - Neighborhood graphs:
+    [`scp_areal()`](https://amjed-droid.github.io/spconform/reference/scp_areal.md)
+    directly accepts neighbor lists (`nb` class) and spatial weights
+    (`listw` class) from the `spdep` package without requiring users to
+    manually build adjacency matrices.
+  - Direct `sf` polygon contiguity:
+    [`scp_areal()`](https://amjed-droid.github.io/spconform/reference/scp_areal.md)
+    can directly ingest `sf` polygon datasets via `data` or as the
+    primary argument (e.g. `scp_areal(nc, response = "SID74")`),
+    automatically deriving the spatial adjacency structure without
+    nested loops.
+  - New user-facing constructor
+    [`sp_adjacency()`](https://amjed-droid.github.io/spconform/reference/sp_adjacency.md):
+    allows one-line creation of Queen and Rook binary contiguity
+    matrices from `sf` polygons, `spdep::nb`, or `spdep::listw` objects.
+- Built-in Spatial Predictors:
+  - Optional `pred_fun`:
+    [`scp_geostatistical()`](https://amjed-droid.github.io/spconform/reference/scp_geostatistical.md)
+    no longer requires a custom prediction function; `pred_fun` now
+    defaults to `NULL`, running an automated spatial polynomial trend
+    surface (`method = "trend"`).
+  - New user-facing constructor
+    [`sp_predictor()`](https://amjed-droid.github.io/spconform/reference/sp_predictor.md):
+    constructs standardized spatial point predictors with one-word
+    method selection:
+    - `"trend"`: 2nd-degree spatial polynomial trend surface with
+      rank-deficiency handling.
+    - `"idw"`: Inverse Distance Weighting interpolation with exact
+      matching at observed points.
+    - `"gam"`: Spatial Thin Plate Regression Splines via `mgcv` (with
+      graceful fallback to `"trend"`).
+    - `"mean"`: Global training mean baseline.
+  - Enhanced areal covariate integration:
+    [`scp_areal()`](https://amjed-droid.github.io/spconform/reference/scp_areal.md)
+    now automatically applies a spatial regression-kriging predictor
+    (OLS trend + neighborhood residual smoothing) when covariates `X`
+    are supplied and `pred_fun = NULL`.
+- Decoupled S3 Model Fitting & Predict Workflow (`scp_fit` &
+  `predict.spconform_fit`):
+  - Model fitting decoupled from prediction: Introduced
+    [`scp_fit()`](https://amjed-droid.github.io/spconform/reference/scp_fit.md)
+    for fitting and calibrating conformal models without immediate query
+    evaluation, adhering to idiomatic R modeling standards (`fit` -\>
+    `predict`).
+  - Native S3
+    [`predict.spconform_fit()`](https://amjed-droid.github.io/spconform/reference/predict.spconform_fit.md)
+    method: allows querying prediction intervals on-demand at arbitrary
+    query locations (`newdata`) with instant evaluation at any
+    confidence level `alpha` (e.g. 0.05, 0.10, 0.20) without refitting
+    the model or recomputing nonconformity scores.
+  - Seamless backward compatibility: calling
+    `scp_geostatistical(s_train, y_train, s0 = NULL)` automatically
+    returns a fitted `spconform_fit` model.
+  - Dedicated S3 methods: added informative
+    [`print.spconform_fit()`](https://amjed-droid.github.io/spconform/reference/print.spconform_fit.md),
+    [`summary.spconform_fit()`](https://amjed-droid.github.io/spconform/reference/summary.spconform_fit.md),
+    and
+    [`print.spconform_prediction()`](https://amjed-droid.github.io/spconform/reference/print.spconform_prediction.md)
+    methods.
+- Vectorized Block Distances & Parallel Processing:
+  - Vectorized distance matrix computation: replaced point-by-point
+    `for` loop kernel weighting with BLAS matrix distance expansion
+    ($`\|s_0 - s\|^2 = \|s_0\|^2 + \|s\|^2 - 2 s_0 s^T`$).
+  - Single-pass residual sorting: calibration scores $`r_i`$ are sorted
+    once instead of being re-sorted for each query.
+  - Memory-bounded batch chunking: introduced `batch_size = 2000`
+    (user-configurable) to maintain a lean, constant memory footprint
+    even on massive spatial grids ($`50,000+`$ locations).
+  - Native multi-core parallel processing: added `parallel = TRUE` and
+    `n_cores` parameters in
+    [`predict.spconform_fit()`](https://amjed-droid.github.io/spconform/reference/predict.spconform_fit.md)
+    and
+    [`scp_geostatistical()`](https://amjed-droid.github.io/spconform/reference/scp_geostatistical.md)
+    to automatically distribute spatial query batches across CPU cores
+    with defensive socket fallbacks.
+- Bug Fixes & Statistical Enhancements:
+  - [`spatial_moran()`](https://amjed-droid.github.io/spconform/reference/spatial_moran.md)
+    now uses the Cliff and Ord (1981) randomisation variance for Moran’s
+    I; previous versions used a simplified variance that could overstate
+    significance.
+
 ## spconform 0.1.2
 
 CRAN release: 2026-10-19

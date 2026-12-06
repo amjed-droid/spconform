@@ -9,7 +9,17 @@ structure.
 ## Usage
 
 ``` r
-scp_areal(y, X = NULL, adjacency, pred_fun = NULL, alpha = 0.1, decay = 1)
+scp_areal(
+  y,
+  X = NULL,
+  adjacency = NULL,
+  pred_fun = NULL,
+  alpha = 0.1,
+  decay = 1,
+  data = NULL,
+  response = NULL,
+  contiguity = c("queen", "rook")
+)
 ```
 
 ## Arguments
@@ -49,6 +59,21 @@ scp_areal(y, X = NULL, adjacency, pred_fun = NULL, alpha = 0.1, decay = 1)
 
   Decay rate for neighbourhood weights; see
   [`areal_neighbor_weights`](https://amjed-droid.github.io/spconform/reference/areal_neighbor_weights.md).
+
+- data:
+
+  Optional spatial data frame (e.g. `sf` polygon object) from which
+  adjacency and response values can be extracted automatically.
+
+- response:
+
+  Optional character string giving the response column name in `data` or
+  `y`.
+
+- contiguity:
+
+  Contiguity criterion when constructing adjacency from polygons:
+  `"queen"` (default) or `"rook"`.
 
 ## Value
 

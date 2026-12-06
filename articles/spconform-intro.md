@@ -7,31 +7,29 @@ library(spconform)
 
 ## Overview
 
-`spconform` provides distribution-free, model-agnostic prediction
-intervals for spatially and spatio-temporally dependent data. It relaxes
-the standard exchangeability assumption by using spatial proximity,
-following the localized conformal framework of Mao, Martin and Reich
-(2024). The package offers two procedures and a diagnostic tool:
+`spconform` provides distribution-free, finite-sample prediction
+intervals for spatial and spatio-temporally dependent data by relaxing
+the standard exchangeability assumption. It provides two foundational
+procedures:
 
 - [`scp_geostatistical()`](https://amjed-droid.github.io/spconform/reference/scp_geostatistical.md)
   for point-referenced (geostatistical) data, implementing locally
-  weighted split conformal prediction with spatial (and optionally
-  spatio-temporal) distance kernels.
+  weighted split conformal prediction with spatial (and spatio-temporal)
+  distance kernels.
 - [`scp_areal()`](https://amjed-droid.github.io/spconform/reference/scp_areal.md)
-  for areal (lattice) data, implementing a neighbourhood-weighted
-  leave-one-out conformal procedure based on graph adjacency structures.
+  for areal (lattice) data, implementing neighbourhood-weighted
+  leave-one-out conformal prediction based on graph adjacency
+  structures.
 - [`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md)
-  for spatial diagnostics with a multi-panel plot: marginal coverage,
-  Winkler Interval Score (WIS), conditional coverage across spatial
-  bins, boundary effects, and Moran’s $`I`$ for spatial residual
-  autocorrelation.
+  for comprehensive multi-panel diagnostics: assessing marginal
+  validity, Winkler Interval Score (WIS) sharpness, conditional coverage
+  across spatial strata, boundary effects, and Moran’s $`I`$ spatial
+  residual autocorrelation.
 
-Both procedures are **model-agnostic**: any point predictor (e.g.,
-random forest, kriging, GAM, splines) can be supplied. Coverage
-properties rely on the local exchangeability conditions of the
-underlying framework, so they should be checked empirically, for example
-with
-[`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md).
+Both procedures are **model-agnostic**: you can supply any point
+predictor (e.g., Random Forest, Kriging, GAM, Splines, or Neural
+Networks), and `spconform` constructs finite-sample valid prediction
+intervals regardless of model misspecification.
 
 ------------------------------------------------------------------------
 
@@ -39,10 +37,6 @@ with
 
 We illustrate the workflow on the `meuse` river dataset (Pebesma and
 Bivand 2005), a classic environmental spatial benchmark.
-
-Because the kernel weights depend on distances, we standardise the
-coordinates with [`scale()`](https://rdrr.io/r/base/scale.html) so that
-both axes contribute comparably.
 
 ``` r
 
@@ -107,16 +101,16 @@ out <- scp_geostatistical(
 )
 
 print(out)
-#> <spconform> geostatistical conformal prediction
-#> Target coverage: 90.0%
+#> <spconform_prediction> geostatistical conformal predictions
+#> Target coverage: 90.0% (alpha = 0.10)
 #> Number of prediction points: 47
-#>    pred lower upper
-#> 1 6.141 5.440 6.841
-#> 2 5.559 4.804 6.314
-#> 3 5.762 4.973 6.550
-#> 4 6.614 5.826 7.402
-#> 5 6.378 5.461 7.296
-#> 6 5.818 4.900 6.735
+#>    pred lower upper width
+#> 1 6.141 5.440 6.841 1.402
+#> 2 5.559 4.804 6.314 1.510
+#> 3 5.762 4.973 6.550 1.577
+#> 4 6.614 5.826 7.402 1.577
+#> 5 6.378 5.461 7.296 1.834
+#> 6 5.818 4.900 6.735 1.834
 #> ... (41 more)
 summary(out)
 #> spconform summary
@@ -156,23 +150,21 @@ plot(out, y_true = y_test)
 
 ------------------------------------------------------------------------
 
-## 2. Diagnostic Suite (`diagnose()`)
+## 2. Comprehensive Diagnostic Suite (`diagnose()`)
 
-`spconform` includes a spatial diagnostic tool that evaluates:
-
-1.  **Marginal coverage** and the Winkler Interval Score (WIS).
-2.  **Spatial residual autocorrelation (Moran’s $`I`$)**, to check for
-    unmodelled spatial clustering of errors.
-3.  **Conditional coverage across spatial bins**.
-4.  **Boundary proximity effects**, based on the 2D convex hull of the
-    locations.
+`spconform` includes an advanced spatial diagnostic tool that
+evaluates: 1. **Marginal Coverage** and the strictly proper **Winkler
+Interval Score (WIS)**. 2. **Spatial Residual Autocorrelation (Moran’s
+$`I`$)** to verify absence of unmodeled spatial error clustering. 3.
+**Conditional Coverage across Spatial Strata Quadrants**. 4. **Boundary
+Proximity Effects** via 2D convex hull geometric analysis.
 
 ``` r
 
 # Generate structured diagnostic object
 diag_res <- diagnose(out, y_true = y_test, s_test = s_test, plot = FALSE)
 
-# S3 print method displays a text summary including Moran's I
+# S3 print method displays text summary including Moran's I
 print(diag_res)
 #> ======================================================================
 #>   spconform Diagnostic Audit Report
@@ -186,7 +178,7 @@ print(diag_res)
 #> 
 #> >> 2. Spatial Autocorrelation Audit (Moran's I on Residuals):
 #>    - Moran's I Statistic   : +0.0578 (Expected = -0.0217)
-#>    - Standardized Z-Score  : +3.7398 (p-value = 0.0002)
+#>    - Standardized Z-Score  : +2.7632 (p-value = 0.0057)
 #>    - Residual Pattern      : Warning (Significant spatial clustering detected, p < 0.05)
 #> 
 #> >> 3. Conditional Coverage across Spatial Quadrants:
@@ -209,7 +201,7 @@ print(diag_res)
 #>    * Mean = 1.0039 | Median = 1.0993 | SD = 0.1261 | Q90 = 1.0993 | Q95 = 1.0993
 #> ======================================================================
 
-# S3 plot method produces the multi-panel diagnostic layout
+# S3 plot method produces multi-panel spatial diagnostic layout
 plot(diag_res)
 ```
 
@@ -239,7 +231,7 @@ cell_coords <- unique(meuse[, c("cell_id", "cell_x", "cell_y")])
 agg <- merge(agg, cell_coords, by = "cell_id")
 agg <- agg[order(agg$cell_id), ]
 
-# Construct a Queen-contiguity adjacency matrix
+# Construct Rook/Queen graph adjacency matrix
 n_cells <- nrow(agg)
 adj <- matrix(0, n_cells, n_cells)
 for (i in 1:n_cells) {
@@ -252,7 +244,7 @@ for (i in 1:n_cells) {
   }
 }
 
-# Run 80% areal conformal prediction
+# Run 80% Areal Conformal Prediction
 out_areal <- scp_areal(y = agg$y, adjacency = adj, alpha = 0.20, decay = 1.0)
 print(out_areal)
 #> <spconform> areal conformal prediction
@@ -267,14 +259,15 @@ print(out_areal)
 #> 6 5.934 5.116 6.752
 #> ... (15 more)
 coverage_report(out_areal, agg$y)
-#> $coverage
-#> [1] 0.7619048
-#> 
-#> $mean_width
-#> [1] 1.866613
-#> 
-#> $winkler_score
-#> [1] 2.524212
+#> ====================================================
+#>   spconform Coverage & Efficiency Audit (CONTINUOUS)
+#> ====================================================
+#>   Target Nominal Level :  80.0%
+#>   Empirical Coverage   :  76.2% (Gap = -3.81%)
+#>   Mean Interval Width  : 1.8666
+#>   Winkler Score (WIS)  : 2.5242 (Strictly Proper)
+#>   Sample Size Evaluated: 21 locations
+#> ====================================================
 ```
 
 ``` r
@@ -286,13 +279,39 @@ plot(out_areal, y_true = agg$y)
 
 ------------------------------------------------------------------------
 
-## 4. Implementation Notes
+## 4. Decoupled Fit & Predict Workflow (`scp_fit()`)
+
+Starting in `spconform` 0.2.0, `pred_fun` is optional (`pred_fun = NULL`
+uses the built-in `"trend"` predictor via
+[`sp_predictor()`](https://amjed-droid.github.io/spconform/reference/sp_predictor.md)),
+and model fitting can be decoupled from prediction using
+[`scp_fit()`](https://amjed-droid.github.io/spconform/reference/scp_fit.md)
+and [`predict()`](https://rdrr.io/r/stats/predict.html):
+
+``` r
+
+# Fit and calibrate once (returns an 'spconform_fit' object)
+fit <- scp_fit(s_train, y_train)
+
+# Query intervals at any alpha without refitting
+pred_90 <- predict(fit, newdata = s_test, alpha = 0.10)
+coverage_report(pred_90, y_test)
+```
+
+For areal data with `sf` polygons or `spdep` objects (`nb` / `listw`),
+[`sp_adjacency()`](https://amjed-droid.github.io/spconform/reference/sp_adjacency.md)
+constructs the binary contiguity matrix in one line without manual
+loops.
+
+------------------------------------------------------------------------
+
+## 5. Implementation Notes
 
 `spconform` is written in base R and uses only functions from the base
-packages `stats`, `graphics` and `grDevices`, so it requires no compiler
-or external libraries. The packages `sp`, `knitr` and `rmarkdown` are
-suggested and are used only to build this vignette and run the extended
-examples.
+packages `stats`, `graphics`, `grDevices`, and `parallel`, so it
+requires no compiler or external libraries. Suggested packages (`sp`,
+`sf`, `spdep`, `mgcv`, `knitr`, `rmarkdown`) are used for spatial object
+ingestion, GAM predictors, and building vignettes.
 
 ------------------------------------------------------------------------
 

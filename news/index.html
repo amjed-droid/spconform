@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">spconform</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -20,6 +20,7 @@
 <li class="nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles"><li><a class="dropdown-item" href="../articles/spconform-intro.html">Introduction to spconform</a></li>
+    <li><a class="dropdown-item" href="../articles/climate-ecosystem-uncertainty.html">Spatial Uncertainty for Climate &amp; Ecosystem Models</a></li>
     <li><a class="dropdown-item" href="../articles/getting-help.html">Getting Help</a></li>
   </ul></li>
 <li class="active nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
@@ -39,6 +40,51 @@
       <small>Source: <a href="https://github.com/amjed-droid/spconform/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="spconform-020">spconform 0.2.0<a class="anchor" aria-label="anchor" href="#spconform-020"></a></h2>
+<ul><li>Direct Ingestion of Modern R Spatial Objects (<code>sf</code> &amp; <code>sp</code>):
+<ul><li>Direct <code>sf</code> object support: Core functions (<code><a href="../reference/scp_geostatistical.html">scp_geostatistical()</a></code>, <code><a href="../reference/scp_areal.html">scp_areal()</a></code>, and <code><a href="../reference/diagnose.html">diagnose()</a></code>) now directly accept Simple Feature (<code>sf</code>) objects (points, polygons, and multipolygons) without requiring users to manually extract coordinate matrices via <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code> or centroids.</li>
+<li>Native support for legacy <code>sp</code> objects (<code>SpatialPoints</code>, <code>SpatialPointsDataFrame</code>, and <code>SpatialPolygons</code>).</li>
+<li>Flexible <code>data.frame</code> handling with explicit column specification (<code>coords = c("x", "y")</code>) or automatic discovery of standard coordinate names (<code>lon</code>/<code>lat</code>/<code>x</code>/<code>y</code>).</li>
+<li>Automatic response column resolution when passed as a character column name string directly from the spatial data frame.</li>
+<li>Built-in Coordinate Reference System (CRS) consistency checking (<code>check_crs_match()</code>) emitting actionable warnings on projection mismatches.</li>
+</ul></li>
+<li>Graph Adjacency from <code>spdep</code> (<code>nb</code> / <code>listw</code>) &amp; Automated Contiguity:
+<ul><li>Neighborhood graphs: <code><a href="../reference/scp_areal.html">scp_areal()</a></code> directly accepts neighbor lists (<code>nb</code> class) and spatial weights (<code>listw</code> class) from the <code>spdep</code> package without requiring users to manually build adjacency matrices.</li>
+<li>Direct <code>sf</code> polygon contiguity: <code><a href="../reference/scp_areal.html">scp_areal()</a></code> can directly ingest <code>sf</code> polygon datasets via <code>data</code> or as the primary argument (e.g. <code>scp_areal(nc, response = "SID74")</code>), automatically deriving the spatial adjacency structure without nested loops.</li>
+<li>New user-facing constructor <code><a href="../reference/sp_adjacency.html">sp_adjacency()</a></code>: allows one-line creation of Queen and Rook binary contiguity matrices from <code>sf</code> polygons, <code>spdep::nb</code>, or <code>spdep::listw</code> objects.</li>
+</ul></li>
+<li>Built-in Spatial Predictors:
+<ul><li>Optional <code>pred_fun</code>: <code><a href="../reference/scp_geostatistical.html">scp_geostatistical()</a></code> no longer requires a custom prediction function; <code>pred_fun</code> now defaults to <code>NULL</code>, running an automated spatial polynomial trend surface (<code>method = "trend"</code>).</li>
+<li>New user-facing constructor <code><a href="../reference/sp_predictor.html">sp_predictor()</a></code>: constructs standardized spatial point predictors with one-word method selection:
+<ul><li>
+<code>"trend"</code>: 2nd-degree spatial polynomial trend surface with rank-deficiency handling.</li>
+<li>
+<code>"idw"</code>: Inverse Distance Weighting interpolation with exact matching at observed points.</li>
+<li>
+<code>"gam"</code>: Spatial Thin Plate Regression Splines via <code>mgcv</code> (with graceful fallback to <code>"trend"</code>).</li>
+<li>
+<code>"mean"</code>: Global training mean baseline.</li>
+</ul></li>
+<li>Enhanced areal covariate integration: <code><a href="../reference/scp_areal.html">scp_areal()</a></code> now automatically applies a spatial regression-kriging predictor (OLS trend + neighborhood residual smoothing) when covariates <code>X</code> are supplied and <code>pred_fun = NULL</code>.</li>
+</ul></li>
+<li>Decoupled S3 Model Fitting &amp; Predict Workflow (<code>scp_fit</code> &amp; <code>predict.spconform_fit</code>):
+<ul><li>Model fitting decoupled from prediction: Introduced <code><a href="../reference/scp_fit.html">scp_fit()</a></code> for fitting and calibrating conformal models without immediate query evaluation, adhering to idiomatic R modeling standards (<code>fit</code> -&gt; <code>predict</code>).</li>
+<li>Native S3 <code><a href="../reference/predict.spconform_fit.html">predict.spconform_fit()</a></code> method: allows querying prediction intervals on-demand at arbitrary query locations (<code>newdata</code>) with instant evaluation at any confidence level <code>alpha</code> (e.g. 0.05, 0.10, 0.20) without refitting the model or recomputing nonconformity scores.</li>
+<li>Seamless backward compatibility: calling <code>scp_geostatistical(s_train, y_train, s0 = NULL)</code> automatically returns a fitted <code>spconform_fit</code> model.</li>
+<li>Dedicated S3 methods: added informative <code><a href="../reference/print.spconform_fit.html">print.spconform_fit()</a></code>, <code><a href="../reference/summary.spconform_fit.html">summary.spconform_fit()</a></code>, and <code><a href="../reference/print.spconform_prediction.html">print.spconform_prediction()</a></code> methods.</li>
+</ul></li>
+<li>Vectorized Block Distances &amp; Parallel Processing:
+<ul><li>Vectorized distance matrix computation: replaced point-by-point <code>for</code> loop kernel weighting with BLAS matrix distance expansion (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="postfix">∥</mo><msub><mi>s</mi><mn>0</mn></msub><mo>−</mo><mi>s</mi><msup><mo stretchy="false" form="postfix">∥</mo><mn>2</mn></msup><mo>=</mo><mo stretchy="false" form="postfix">∥</mo><msub><mi>s</mi><mn>0</mn></msub><msup><mo stretchy="false" form="postfix">∥</mo><mn>2</mn></msup><mi>+</mi><mo stretchy="false" form="postfix">∥</mo><mi>s</mi><msup><mo stretchy="false" form="postfix">∥</mo><mn>2</mn></msup><mo>−</mo><mn>2</mn><msub><mi>s</mi><mn>0</mn></msub><msup><mi>s</mi><mi>T</mi></msup></mrow><annotation encoding="application/x-tex">\|s_0 - s\|^2 = \|s_0\|^2 + \|s\|^2 - 2 s_0 s^T</annotation></semantics></math>).</li>
+<li>Single-pass residual sorting: calibration scores <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>i</mi></msub><annotation encoding="application/x-tex">r_i</annotation></semantics></math> are sorted once instead of being re-sorted for each query.</li>
+<li>Memory-bounded batch chunking: introduced <code>batch_size = 2000</code> (user-configurable) to maintain a lean, constant memory footprint even on massive spatial grids (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>50</mn><mo>,</mo><mn>000</mn><mo>+</mo></mrow><annotation encoding="application/x-tex">50,000+</annotation></semantics></math> locations).</li>
+<li>Native multi-core parallel processing: added <code>parallel = TRUE</code> and <code>n_cores</code> parameters in <code><a href="../reference/predict.spconform_fit.html">predict.spconform_fit()</a></code> and <code><a href="../reference/scp_geostatistical.html">scp_geostatistical()</a></code> to automatically distribute spatial query batches across CPU cores with defensive socket fallbacks.</li>
+</ul></li>
+<li>Bug Fixes &amp; Statistical Enhancements:
+<ul><li>
+<code><a href="../reference/spatial_moran.html">spatial_moran()</a></code> now uses the Cliff and Ord (1981) randomisation variance for Moran’s I; previous versions used a simplified variance that could overstate significance.</li>
+</ul></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.2" id="spconform-012">spconform 0.1.2<a class="anchor" aria-label="anchor" href="#spconform-012"></a></h2><p class="text-muted">CRAN release: 2026-10-19</p>
 <ul><li>Bug Fixes &amp; Robustness:

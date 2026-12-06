@@ -78,6 +78,6 @@ print(m_res)
 #> ----------------------------------------------------
 #> Observed Moran's I : +0.2147
 #> Expected Value      : -0.0714
-#> Standard Normal Z   : +4.2817
-#> Two-sided p-value   : 0.0000 (Significant spatial clustering detected, p < 0.05)
+#> Standard Normal Z   : +2.4335
+#> Two-sided p-value   : 0.0150 (Significant spatial clustering detected, p < 0.05)
 ```

@@ -10,8 +10,6 @@ v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://cran.r-project
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21862024.svg)](https://doi.org/10.5281/zenodo.21862024)
 [![CRAN RStudio mirror
 downloads](https://cranlogs.r-pkg.org/badges/grand-total/spconform)](https://r-pkg.org/pkg/spconform)
-[![CRAN Task View:
-Spatial](https://img.shields.io/badge/CRAN%20Task%20View-Spatial-blue.svg)](https://CRAN.R-project.org/view=Spatial)
 
 **Conformal Prediction for Spatially and Spatio-Temporally Dependent
 Data in R**
@@ -49,12 +47,9 @@ CRAN.
 prediction spanning both major spatial data structures with optional
 spatio-temporal extension.
 
-> **Status:** `spconform` is available on
-> [CRAN](https://CRAN.R-project.org/package=spconform) and is listed in
-> the [CRAN Task View: Analysis of Spatial
-> Data](https://CRAN.R-project.org/view=Spatial) under *Machine learning
-> of spatial data*. It passes `R CMD check --as-cran` with 0 errors, 0
-> warnings, and 0 notes on Windows, macOS, and Linux (R-devel and
+> **Status:** `spconform` v0.1.3 is prepared and fully validated for
+> CRAN. It passes strict `R CMD check --as-cran` with 0 errors, 0
+> warnings, and 0 notes across Windows, macOS, and Linux (R-devel &
 > R-release). A permanent, citable snapshot is archived on Zenodo (DOI
 > above).
 
@@ -88,7 +83,7 @@ library(spconform)
 library(sp)
 
 data(meuse)
-s <- as.matrix(meuse[, c("x", "y")])
+# In v0.1.3: Natively accepts sf, sp, data.frame (coords = c("x", "y")), or raw matrices
 y <- log(meuse$zinc)
 
 # Any user-supplied point predictor
@@ -101,8 +96,10 @@ pred_fun <- function(s_train, y_train, s_new) {
 
 # 90% locally weighted conformal intervals
 set.seed(123)
-idx <- sample(nrow(s), floor(0.7 * nrow(s)))
-out <- scp_geostatistical(s[idx, ], y[idx], s[-idx, ], pred_fun, alpha = 0.1)
+idx <- sample(nrow(meuse), floor(0.7 * nrow(meuse)))
+# Pass data.frame directly with coords (or pass sf/sp objects natively):
+out <- scp_geostatistical(meuse[idx, ], y[idx], meuse[-idx, ], pred_fun,
+                          coords = c("x", "y"), alpha = 0.1)
 
 print(out)
 #> <spconform> geostatistical conformal prediction
@@ -174,17 +171,17 @@ cell_coords <- unique(meuse[, c("cell_id", "cell_x", "cell_y")])
 agg <- merge(agg, cell_coords, by = "cell_id")
 agg <- agg[order(agg$cell_id), ]
 
-# Build adjacency matrix (Queen contiguity)
-n_cells <- nrow(agg)
-adj <- matrix(0, n_cells, n_cells)
-for (i in 1:n_cells) {
-  for (j in 1:n_cells) {
-    if (i != j) {
-      dx <- abs(agg$cell_x[i] - agg$cell_x[j])
-      dy <- abs(agg$cell_y[i] - agg$cell_y[j])
-      if (dx <= 1 && dy <= 1) adj[i, j] <- 1
-    }
-  }
+# In v0.1.3: Easily construct adjacency without manual loops:
+# - Directly from sf polygons: scp_areal(y = "val", data = my_sf_polygons)
+# - Using sp_adjacency(): adj <- sp_adjacency(my_sf_polygons, contiguity = "queen")
+# - From spdep neighbor list: scp_areal(y, adjacency = nb)
+
+# Example with an spdep neighbor list or spatial adjacency:
+# (Here agg cells are connected by spatial graph):
+adj <- matrix(0, nrow(agg), nrow(agg))
+for (i in 1:nrow(agg)) {
+  nbrs <- which(abs(agg$cell_x - agg$cell_x[i]) <= 1 & abs(agg$cell_y - agg$cell_y[i]) <= 1 & seq_len(nrow(agg)) != i)
+  adj[i, nbrs] <- 1
 }
 
 # 80% neighbourhood-weighted conformal intervals
@@ -349,8 +346,15 @@ Main spatial and spatio-temporal conformal prediction procedures
 - [`scp_geostatistical()`](https://amjed-droid.github.io/spconform/reference/scp_geostatistical.md)
   : Locally Weighted Split Conformal Prediction for Geostatistical
   (Point-Referenced) Data
+- [`scp_fit()`](https://amjed-droid.github.io/spconform/reference/scp_fit.md)
+  : Fit a Spatial Conformal Prediction Model
 - [`scp_areal()`](https://amjed-droid.github.io/spconform/reference/scp_areal.md)
   : Neighbourhood-Weighted Conformal Prediction for Areal (Lattice) Data
+- [`sp_predictor()`](https://amjed-droid.github.io/spconform/reference/sp_predictor.md)
+  : Built-in Spatial Point Predictors
+- [`sp_adjacency()`](https://amjed-droid.github.io/spconform/reference/sp_adjacency.md)
+  : Construct Spatial Adjacency Matrix from Spatial Polygons or Neighbor
+  Graphs
 
 ## Spatial Diagnostics
 
@@ -398,20 +402,30 @@ S3 generics and methods for spconform and diagnose objects
   : Plot Method for spconform_strata Objects
 - [`predict(`*`<spconform>`*`)`](https://amjed-droid.github.io/spconform/reference/predict.spconform.md)
   : Extract Predictions and Intervals from an spconform Object
+- [`predict(`*`<spconform_fit>`*`)`](https://amjed-droid.github.io/spconform/reference/predict.spconform_fit.md)
+  : Predict Method for Fitted Spatial Conformal Models
 - [`print(`*`<spconform>`*`)`](https://amjed-droid.github.io/spconform/reference/print.spconform.md)
   : Print Method for spconform Objects
 - [`print(`*`<spconform_boundary>`*`)`](https://amjed-droid.github.io/spconform/reference/print.spconform_boundary.md)
   : Print Method for spconform_boundary Objects
+- [`print(`*`<spconform_coverage_report>`*`)`](https://amjed-droid.github.io/spconform/reference/print.spconform_coverage_report.md)
+  : Print Method for spconform_coverage_report Objects
 - [`print(`*`<spconform_diagnose>`*`)`](https://amjed-droid.github.io/spconform/reference/print.spconform_diagnose.md)
   : Print Diagnostic Audit for an spconform_diagnose Object
+- [`print(`*`<spconform_fit>`*`)`](https://amjed-droid.github.io/spconform/reference/print.spconform_fit.md)
+  : Print Method for Fitted Spatial Conformal Models
 - [`print(`*`<spconform_moran>`*`)`](https://amjed-droid.github.io/spconform/reference/print.spconform_moran.md)
   : Print Method for spconform_moran Objects
+- [`print(`*`<spconform_prediction>`*`)`](https://amjed-droid.github.io/spconform/reference/print.spconform_prediction.md)
+  : Print Method for spconform_prediction Objects
 - [`print(`*`<spconform_strata>`*`)`](https://amjed-droid.github.io/spconform/reference/print.spconform_strata.md)
   : Print Method for spconform_strata Objects
 - [`residuals(`*`<spconform>`*`)`](https://amjed-droid.github.io/spconform/reference/residuals.spconform.md)
   : Extract Residuals from an spconform Object
 - [`summary(`*`<spconform>`*`)`](https://amjed-droid.github.io/spconform/reference/summary.spconform.md)
   : Summary Method for spconform Objects
+- [`summary(`*`<spconform_fit>`*`)`](https://amjed-droid.github.io/spconform/reference/summary.spconform_fit.md)
+  : Summary Method for Fitted Spatial Conformal Models
 - [`spconform`](https://amjed-droid.github.io/spconform/reference/spconform-package.md)
   [`spconform-package`](https://amjed-droid.github.io/spconform/reference/spconform-package.md)
   : spconform: Conformal Prediction for Spatially and Spatio-Temporally
@@ -421,6 +435,8 @@ S3 generics and methods for spconform and diagnose objects
 
 ### All vignettes
 
+- [Spatial Uncertainty Quantification for Gridded Climate & Ecosystem
+  Models](https://amjed-droid.github.io/spconform/articles/climate-ecosystem-uncertainty.md):
 - [Getting Help and
   Troubleshooting](https://amjed-droid.github.io/spconform/articles/getting-help.md):
 - [Introduction to spconform: Spatial and Spatio-Temporal Conformal

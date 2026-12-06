@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">spconform</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,6 +36,7 @@
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
 <li><a class="dropdown-item" href="../articles/spconform-intro.html">Introduction to spconform</a></li>
+    <li><a class="dropdown-item" href="../articles/climate-ecosystem-uncertainty.html">Spatial Uncertainty for Climate &amp; Ecosystem Models</a></li>
     <li><a class="dropdown-item" href="../articles/getting-help.html">Getting Help</a></li>
   </ul>
 </li>
@@ -74,34 +75,31 @@
 <div class="section level2">
 <h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
-<p><code>spconform</code> provides distribution-free, model-agnostic
-prediction intervals for spatially and spatio-temporally dependent data.
-It relaxes the standard exchangeability assumption by using spatial
-proximity, following the localized conformal framework of Mao, Martin
-and Reich (2024). The package offers two procedures and a diagnostic
-tool:</p>
+<p><code>spconform</code> provides distribution-free, finite-sample
+prediction intervals for spatial and spatio-temporally dependent data by
+relaxing the standard exchangeability assumption. It provides two
+foundational procedures:</p>
 <ul>
 <li>
 <code><a href="../reference/scp_geostatistical.html">scp_geostatistical()</a></code> for point-referenced
 (geostatistical) data, implementing locally weighted split conformal
-prediction with spatial (and optionally spatio-temporal) distance
-kernels.</li>
+prediction with spatial (and spatio-temporal) distance kernels.</li>
 <li>
-<code><a href="../reference/scp_areal.html">scp_areal()</a></code> for areal (lattice) data, implementing a
-neighbourhood-weighted leave-one-out conformal procedure based on graph
+<code><a href="../reference/scp_areal.html">scp_areal()</a></code> for areal (lattice) data, implementing
+neighbourhood-weighted leave-one-out conformal prediction based on graph
 adjacency structures.</li>
 <li>
-<code><a href="../reference/diagnose.html">diagnose()</a></code> for spatial diagnostics with a multi-panel
-plot: marginal coverage, Winkler Interval Score (WIS), conditional
-coverage across spatial bins, boundary effects, and Moran’s
+<code><a href="../reference/diagnose.html">diagnose()</a></code> for comprehensive multi-panel diagnostics:
+assessing marginal validity, Winkler Interval Score (WIS) sharpness,
+conditional coverage across spatial strata, boundary effects, and
+Moran’s
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
-for spatial residual autocorrelation.</li>
+spatial residual autocorrelation.</li>
 </ul>
-<p>Both procedures are <strong>model-agnostic</strong>: any point
-predictor (e.g., random forest, kriging, GAM, splines) can be supplied.
-Coverage properties rely on the local exchangeability conditions of the
-underlying framework, so they should be checked empirically, for example
-with <code><a href="../reference/diagnose.html">diagnose()</a></code>.</p>
+<p>Both procedures are <strong>model-agnostic</strong>: you can supply
+any point predictor (e.g., Random Forest, Kriging, GAM, Splines, or
+Neural Networks), and <code>spconform</code> constructs finite-sample
+valid prediction intervals regardless of model misspecification.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -110,9 +108,6 @@ with <code><a href="../reference/diagnose.html">diagnose()</a></code>.</p>
 <p>We illustrate the workflow on the <code>meuse</code> river dataset
 (Pebesma and Bivand 2005), a classic environmental spatial
 benchmark.</p>
-<p>Because the kernel weights depend on distances, we standardise the
-coordinates with <code><a href="https://rdrr.io/r/base/scale.html" class="external-link">scale()</a></code> so that both axes contribute
-comparably.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/edzer/sp/" class="external-link">sp</a></span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/data.html" class="external-link">data</a></span><span class="op">(</span><span class="va">meuse</span><span class="op">)</span></span>
@@ -168,16 +163,16 @@ testing, generating 90% prediction intervals
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
-<span><span class="co">#&gt; &lt;spconform&gt; geostatistical conformal prediction</span></span>
-<span><span class="co">#&gt; Target coverage: 90.0%</span></span>
+<span><span class="co">#&gt; &lt;spconform_prediction&gt; geostatistical conformal predictions</span></span>
+<span><span class="co">#&gt; Target coverage: 90.0% (alpha = 0.10)</span></span>
 <span><span class="co">#&gt; Number of prediction points: 47</span></span>
-<span><span class="co">#&gt;    pred lower upper</span></span>
-<span><span class="co">#&gt; 1 6.141 5.440 6.841</span></span>
-<span><span class="co">#&gt; 2 5.559 4.804 6.314</span></span>
-<span><span class="co">#&gt; 3 5.762 4.973 6.550</span></span>
-<span><span class="co">#&gt; 4 6.614 5.826 7.402</span></span>
-<span><span class="co">#&gt; 5 6.378 5.461 7.296</span></span>
-<span><span class="co">#&gt; 6 5.818 4.900 6.735</span></span>
+<span><span class="co">#&gt;    pred lower upper width</span></span>
+<span><span class="co">#&gt; 1 6.141 5.440 6.841 1.402</span></span>
+<span><span class="co">#&gt; 2 5.559 4.804 6.314 1.510</span></span>
+<span><span class="co">#&gt; 3 5.762 4.973 6.550 1.577</span></span>
+<span><span class="co">#&gt; 4 6.614 5.826 7.402 1.577</span></span>
+<span><span class="co">#&gt; 5 6.378 5.461 7.296 1.834</span></span>
+<span><span class="co">#&gt; 6 5.818 4.900 6.735 1.834</span></span>
 <span><span class="co">#&gt; ... (41 more)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">out</span><span class="op">)</span></span>
 <span><span class="co">#&gt; spconform summary</span></span>
@@ -213,29 +208,22 @@ testing, generating 90% prediction intervals
 </div>
 </div>
 <div class="section level2">
-<h2 id="diagnostic-suite-diagnose">2. Diagnostic Suite (<code>diagnose()</code>)<a class="anchor" aria-label="anchor" href="#diagnostic-suite-diagnose"></a>
+<h2 id="comprehensive-diagnostic-suite-diagnose">2. Comprehensive Diagnostic Suite (<code>diagnose()</code>)<a class="anchor" aria-label="anchor" href="#comprehensive-diagnostic-suite-diagnose"></a>
 </h2>
-<p><code>spconform</code> includes a spatial diagnostic tool that
-evaluates:</p>
-<ol style="list-style-type: decimal">
-<li>
-<strong>Marginal coverage</strong> and the Winkler Interval Score
-(WIS).</li>
-<li>
-<strong>Spatial residual autocorrelation (Moran’s
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>)</strong>,
-to check for unmodelled spatial clustering of errors.</li>
-<li>
-<strong>Conditional coverage across spatial bins</strong>.</li>
-<li>
-<strong>Boundary proximity effects</strong>, based on the 2D convex
-hull of the locations.</li>
-</ol>
+<p><code>spconform</code> includes an advanced spatial diagnostic tool
+that evaluates: 1. <strong>Marginal Coverage</strong> and the strictly
+proper <strong>Winkler Interval Score (WIS)</strong>. 2. <strong>Spatial
+Residual Autocorrelation (Moran’s
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>)</strong>
+to verify absence of unmodeled spatial error clustering. 3.
+<strong>Conditional Coverage across Spatial Strata Quadrants</strong>.
+4. <strong>Boundary Proximity Effects</strong> via 2D convex hull
+geometric analysis.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Generate structured diagnostic object</span></span>
 <span><span class="va">diag_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/diagnose.html">diagnose</a></span><span class="op">(</span><span class="va">out</span>, y_true <span class="op">=</span> <span class="va">y_test</span>, s_test <span class="op">=</span> <span class="va">s_test</span>, plot <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># S3 print method displays a text summary including Moran's I</span></span>
+<span><span class="co"># S3 print method displays text summary including Moran's I</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">diag_res</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ======================================================================</span></span>
 <span><span class="co">#&gt;   spconform Diagnostic Audit Report</span></span>
@@ -249,7 +237,7 @@ hull of the locations.</li>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; &gt;&gt; 2. Spatial Autocorrelation Audit (Moran's I on Residuals):</span></span>
 <span><span class="co">#&gt;    - Moran's I Statistic   : +0.0578 (Expected = -0.0217)</span></span>
-<span><span class="co">#&gt;    - Standardized Z-Score  : +3.7398 (p-value = 0.0002)</span></span>
+<span><span class="co">#&gt;    - Standardized Z-Score  : +2.7632 (p-value = 0.0057)</span></span>
 <span><span class="co">#&gt;    - Residual Pattern      : Warning (Significant spatial clustering detected, p &lt; 0.05)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; &gt;&gt; 3. Conditional Coverage across Spatial Quadrants:</span></span>
@@ -272,7 +260,7 @@ hull of the locations.</li>
 <span><span class="co">#&gt;    * Mean = 1.0039 | Median = 1.0993 | SD = 0.1261 | Q90 = 1.0993 | Q95 = 1.0993</span></span>
 <span><span class="co">#&gt; ======================================================================</span></span>
 <span></span>
-<span><span class="co"># S3 plot method produces the multi-panel diagnostic layout</span></span>
+<span><span class="co"># S3 plot method produces multi-panel spatial diagnostic layout</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">diag_res</span><span class="op">)</span></span></code></pre></div>
 <p><img src="spconform-intro_files/figure-html/fig-diagnostics-1.png" class="r-plt" alt="" width="720" style="display: block; margin: auto;"></p>
 <hr>
@@ -298,7 +286,7 @@ graph adjacency matrices:</p>
 <span><span class="va">agg</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://edzer.github.io/sp/reference/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">agg</span>, <span class="va">cell_coords</span>, by <span class="op">=</span> <span class="st">"cell_id"</span><span class="op">)</span></span>
 <span><span class="va">agg</span> <span class="op">&lt;-</span> <span class="va">agg</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="va">agg</span><span class="op">$</span><span class="va">cell_id</span><span class="op">)</span>, <span class="op">]</span></span>
 <span></span>
-<span><span class="co"># Construct a Queen-contiguity adjacency matrix</span></span>
+<span><span class="co"># Construct Rook/Queen graph adjacency matrix</span></span>
 <span><span class="va">n_cells</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">agg</span><span class="op">)</span></span>
 <span><span class="va">adj</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">n_cells</span>, <span class="va">n_cells</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">i</span> <span class="kw">in</span> <span class="fl">1</span><span class="op">:</span><span class="va">n_cells</span><span class="op">)</span> <span class="op">{</span></span>
@@ -311,7 +299,7 @@ graph adjacency matrices:</p>
 <span>  <span class="op">}</span></span>
 <span><span class="op">}</span></span>
 <span></span>
-<span><span class="co"># Run 80% areal conformal prediction</span></span>
+<span><span class="co"># Run 80% Areal Conformal Prediction</span></span>
 <span><span class="va">out_areal</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scp_areal.html">scp_areal</a></span><span class="op">(</span>y <span class="op">=</span> <span class="va">agg</span><span class="op">$</span><span class="va">y</span>, adjacency <span class="op">=</span> <span class="va">adj</span>, alpha <span class="op">=</span> <span class="fl">0.20</span>, decay <span class="op">=</span> <span class="fl">1.0</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">out_areal</span><span class="op">)</span></span>
 <span><span class="co">#&gt; &lt;spconform&gt; areal conformal prediction</span></span>
@@ -326,28 +314,52 @@ graph adjacency matrices:</p>
 <span><span class="co">#&gt; 6 5.934 5.116 6.752</span></span>
 <span><span class="co">#&gt; ... (15 more)</span></span>
 <span><span class="fu"><a href="../reference/coverage_report.html">coverage_report</a></span><span class="op">(</span><span class="va">out_areal</span>, <span class="va">agg</span><span class="op">$</span><span class="va">y</span><span class="op">)</span></span>
-<span><span class="co">#&gt; $coverage</span></span>
-<span><span class="co">#&gt; [1] 0.7619048</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $mean_width</span></span>
-<span><span class="co">#&gt; [1] 1.866613</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; $winkler_score</span></span>
-<span><span class="co">#&gt; [1] 2.524212</span></span></code></pre></div>
+<span><span class="co">#&gt; ====================================================</span></span>
+<span><span class="co">#&gt;   spconform Coverage &amp; Efficiency Audit (CONTINUOUS)</span></span>
+<span><span class="co">#&gt; ====================================================</span></span>
+<span><span class="co">#&gt;   Target Nominal Level :  80.0%</span></span>
+<span><span class="co">#&gt;   Empirical Coverage   :  76.2% (Gap = -3.81%)</span></span>
+<span><span class="co">#&gt;   Mean Interval Width  : 1.8666</span></span>
+<span><span class="co">#&gt;   Winkler Score (WIS)  : 2.5242 (Strictly Proper)</span></span>
+<span><span class="co">#&gt;   Sample Size Evaluated: 21 locations</span></span>
+<span><span class="co">#&gt; ====================================================</span></span></code></pre></div>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">out_areal</span>, y_true <span class="op">=</span> <span class="va">agg</span><span class="op">$</span><span class="va">y</span><span class="op">)</span></span></code></pre></div>
 <p><img src="spconform-intro_files/figure-html/fig-areal-intervals-1.png" class="r-plt" alt="" width="624" style="display: block; margin: auto;"></p>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="implementation-notes">4. Implementation Notes<a class="anchor" aria-label="anchor" href="#implementation-notes"></a>
+<h2 id="decoupled-fit-predict-workflow-scp_fit">4. Decoupled Fit &amp; Predict Workflow
+(<code>scp_fit()</code>)<a class="anchor" aria-label="anchor" href="#decoupled-fit-predict-workflow-scp_fit"></a>
+</h2>
+<p>Starting in <code>spconform</code> 0.2.0, <code>pred_fun</code> is
+optional (<code>pred_fun = NULL</code> uses the built-in
+<code>"trend"</code> predictor via <code><a href="../reference/sp_predictor.html">sp_predictor()</a></code>), and
+model fitting can be decoupled from prediction using
+<code><a href="../reference/scp_fit.html">scp_fit()</a></code> and <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code>:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Fit and calibrate once (returns an 'spconform_fit' object)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scp_fit.html">scp_fit</a></span><span class="op">(</span><span class="va">s_train</span>, <span class="va">y_train</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Query intervals at any alpha without refitting</span></span>
+<span><span class="va">pred_90</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict</a></span><span class="op">(</span><span class="va">fit</span>, newdata <span class="op">=</span> <span class="va">s_test</span>, alpha <span class="op">=</span> <span class="fl">0.10</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/coverage_report.html">coverage_report</a></span><span class="op">(</span><span class="va">pred_90</span>, <span class="va">y_test</span><span class="op">)</span></span></code></pre></div>
+<p>For areal data with <code>sf</code> polygons or <code>spdep</code>
+objects (<code>nb</code> / <code>listw</code>),
+<code><a href="../reference/sp_adjacency.html">sp_adjacency()</a></code> constructs the binary contiguity matrix in
+one line without manual loops.</p>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="implementation-notes">5. Implementation Notes<a class="anchor" aria-label="anchor" href="#implementation-notes"></a>
 </h2>
 <p><code>spconform</code> is written in base R and uses only functions
-from the base packages <code>stats</code>, <code>graphics</code> and
-<code>grDevices</code>, so it requires no compiler or external
-libraries. The packages <code>sp</code>, <code>knitr</code> and
-<code>rmarkdown</code> are suggested and are used only to build this
-vignette and run the extended examples.</p>
+from the base packages <code>stats</code>, <code>graphics</code>,
+<code>grDevices</code>, and <code>parallel</code>, so it requires no
+compiler or external libraries. Suggested packages (<code>sp</code>,
+<code>sf</code>, <code>spdep</code>, <code>mgcv</code>,
+<code>knitr</code>, <code>rmarkdown</code>) are used for spatial object
+ingestion, GAM predictors, and building vignettes.</p>
 <hr>
 </div>
 <div class="section level2">

@@ -63,13 +63,13 @@ for (i in 1:(n - 1)) { adj[i, i + 1] <- 1; adj[i + 1, i] <- 1 }
 y <- cumsum(rnorm(n))
 out <- scp_areal(y, adjacency = adj, alpha = 0.2)
 coverage_report(out, y)
-#> $coverage
-#> [1] 0.75
-#> 
-#> $mean_width
-#> [1] 1.697122
-#> 
-#> $winkler_score
-#> [1] 2.849409
-#> 
+#> ====================================================
+#>   spconform Coverage & Efficiency Audit (CONTINUOUS)
+#> ====================================================
+#>   Target Nominal Level :  80.0%
+#>   Empirical Coverage   :  75.0% (Gap = -5.00%)
+#>   Mean Interval Width  : 1.6971
+#>   Winkler Score (WIS)  : 2.8494 (Strictly Proper)
+#>   Sample Size Evaluated: 20 locations
+#> ====================================================
 ```

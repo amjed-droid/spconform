@@ -154,7 +154,7 @@ print(diag_res)
 #> 
 #> >> 2. Spatial Autocorrelation Audit (Moran's I on Residuals):
 #>    - Moran's I Statistic   : +0.1376 (Expected = -0.0345)
-#>    - Standardized Z-Score  : +5.1604 (p-value = 0.0000)
+#>    - Standardized Z-Score  : +4.3395 (p-value = 0.0000)
 #>    - Residual Pattern      : Warning (Significant spatial clustering detected, p < 0.05)
 #> 
 #> >> 3. Conditional Coverage across Spatial Quadrants:

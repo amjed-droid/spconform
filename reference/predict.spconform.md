@@ -1,13 +1,14 @@
 # Extract Predictions and Intervals from an spconform Object
 
 Extracts point predictions or prediction interval bounds from a fitted
-`spconform` object.
+`spconform` object. If `newdata` is provided and the object contains a
+fitted model, evaluates new prediction intervals.
 
 ## Usage
 
 ``` r
 # S3 method for class 'spconform'
-predict(object, interval = c("none", "prediction"), ...)
+predict(object, newdata = NULL, interval = c("none", "prediction"), ...)
 ```
 
 ## Arguments
@@ -16,11 +17,15 @@ predict(object, interval = c("none", "prediction"), ...)
 
   An object of class `"spconform"`.
 
+- newdata:
+
+  Optional new spatial query locations.
+
 - interval:
 
   Character string specifying the type of prediction intervals to
-  extract: `"none"` (default, point predictions only) or `"prediction"`
-  (matrix with fit, lwr, upr).
+  extract: `"none"` (point predictions only) or `"prediction"` (matrix
+  with fit, lwr, upr).
 
 - ...:
 
