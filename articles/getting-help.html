@@ -291,11 +291,17 @@ experience degraded coverage due to spatial extrapolation.
 </h3>
 <p>Computes Moran’s
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
-on absolute conformal residuals: *
+on the centred prediction residuals of the test points
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mo>−</mo><mover><mi>y</mi><mo accent="true">̂</mo></mover></mrow><annotation encoding="application/x-tex">y - \hat{y}</annotation></semantics></math>),
+using row-standardised inverse-distance weights. For
+<code>spconform</code> objects it also reports Moran’s
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+of the hit/miss (coverage) indicator as a descriptive statistic, without
+a p-value. At least 5 locations are required. *
 <strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>≈</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">I \approx 0</annotation></semantics></math>
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>&gt;</mo><mn>0.05</mn></mrow><annotation encoding="application/x-tex">p &gt; 0.05</annotation></semantics></math>):</strong>
-Nonconformity scores are spatially independent; local exchangeability
-holds well. *
+No evidence of spatial autocorrelation in the residuals, which is
+consistent with (but does not prove) local exchangeability. *
 <strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">I &gt; 0</annotation></semantics></math>
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>&lt;</mo><mn>0.05</mn></mrow><annotation encoding="application/x-tex">p &lt; 0.05</annotation></semantics></math>):</strong>
 Prediction errors cluster spatially, indicating unmodeled spatial

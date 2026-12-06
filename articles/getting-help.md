@@ -146,11 +146,16 @@ partitions test points into **Interior** vs. **Boundary** units.
 
 ### 5. Spatial Autocorrelation (Moran’s $`I`$)
 
-Computes Moran’s $`I`$ on absolute conformal residuals: \*
-**$`I \approx 0`$ ($`p > 0.05`$):** Nonconformity scores are spatially
-independent; local exchangeability holds well. \* **$`I > 0`$
-($`p < 0.05`$):** Prediction errors cluster spatially, indicating
-unmodeled spatial autocorrelation in the underlying point predictor.
+Computes Moran’s $`I`$ on the centred prediction residuals of the test
+points ($`y - \hat{y}`$), using row-standardised inverse-distance
+weights. For `spconform` objects it also reports Moran’s $`I`$ of the
+hit/miss (coverage) indicator as a descriptive statistic, without a
+p-value. At least 5 locations are required. \* **$`I \approx 0`$
+($`p > 0.05`$):** No evidence of spatial autocorrelation in the
+residuals, which is consistent with (but does not prove) local
+exchangeability. \* **$`I > 0`$ ($`p < 0.05`$):** Prediction errors
+cluster spatially, indicating unmodeled spatial autocorrelation in the
+underlying point predictor.
 
 ------------------------------------------------------------------------
 
