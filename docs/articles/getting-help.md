@@ -483,7 +483,7 @@ If you use **spconform** in academic research, please cite:
   title  = {spconform: Conformal Prediction for Spatially and Spatio-Temporally Dependent Data in R},
   author = {Ahmed Sattar Jabbar},
   year   = {2026},
-  note   = {R package version 0.1.3},
+  note   = {R package version 0.2.0},
   url    = {https://CRAN.R-project.org/package=spconform},
   doi    = {10.32614/CRAN.package.spconform}
 }
