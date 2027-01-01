@@ -2,6 +2,8 @@
 
 ## spconform 0.2.0
 
+CRAN release: 2026-12-06
+
 - Direct Ingestion of Modern R Spatial Objects (`sf` & `sp`):
   - Direct `sf` object support: Core functions
     ([`scp_geostatistical()`](https://amjed-droid.github.io/spconform/reference/scp_geostatistical.md),

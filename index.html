@@ -60,9 +60,10 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="spconform">spconform<a class="anchor" aria-label="anchor" href="#spconform"></a>
 </h1></div>
-<p><a href="https://CRAN.R-project.org/package=spconform" class="external-link"><img src="https://www.r-pkg.org/badges/version/spconform" alt="CRAN status"></a> <a href="https://doi.org/10.32614/CRAN.package.spconform" class="external-link"><img src="https://img.shields.io/badge/DOI-10.32614%2FCRAN.package.spconform-blue.svg" alt="CRAN DOI"></a> <a href="https://github.com/amjed-droid/spconform/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/amjed-droid/spconform/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a> <a href="https://cran.r-project.org/web/licenses/GPL-3" class="external-link"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3"></a> <a href="https://doi.org/10.5281/zenodo.21862024" class="external-link"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24898171.svg" alt="DOI"></a> <a href="https://r-pkg.org/pkg/spconform" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/spconform" alt="CRAN RStudio mirror downloads"></a></p>
+<p><a href="https://CRAN.R-project.org/package=spconform" class="external-link"><img src="https://www.r-pkg.org/badges/version/spconform" alt="CRAN status"></a> <a href="https://doi.org/10.32614/CRAN.package.spconform" class="external-link"><img src="https://img.shields.io/badge/DOI-10.32614%2FCRAN.package.spconform-blue.svg" alt="CRAN DOI"></a> <a href="https://github.com/amjed-droid/spconform/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/amjed-droid/spconform/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a> <a href="https://cran.r-project.org/web/licenses/GPL-3" class="external-link"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3"></a> <a href="https://doi.org/10.5281/zenodo.21862024" class="external-link"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.21862024.svg" alt="DOI"></a> <a href="https://r-pkg.org/pkg/spconform" class="external-link"><img src="https://cranlogs.r-pkg.org/badges/grand-total/spconform" alt="CRAN RStudio mirror downloads"></a></p>
 <p><strong>Conformal Prediction for Spatially and Spatio-Temporally Dependent Data in R</strong></p>
 <p><code>spconform</code> provides distribution-free prediction intervals with finite-sample coverage properties for spatial and spatio-temporal data. It relaxes the exchangeability assumption of standard conformal prediction by using spatial-distance and graph-neighbourhood kernel weights, offering a unified framework for both <strong>geostatistical (point-referenced)</strong> and <strong>areal (lattice)</strong> data structures.</p>
+<p><code>spconform</code> is listed in the <a href="https://cran.r-project.org/view=Spatial" class="external-link">CRAN Task View: Analysis of Spatial Data</a> under <em>Machine learning of spatial data</em>.</p>
 <hr>
 <div class="section level2">
 <h2 id="why-spconform">Why spconform?<a class="anchor" aria-label="anchor" href="#why-spconform"></a>
@@ -140,7 +141,7 @@
 </table>
 <p><code>spconform</code> is, to our knowledge, the first R package to offer conformal prediction spanning both major spatial data structures with optional spatio-temporal extension.</p>
 <blockquote>
-<p><strong>Status:</strong> <code>spconform</code> v0.2.0 is prepared and fully validated for CRAN. It passes strict <code>R CMD check --as-cran</code> with 0 errors, 0 warnings, and 0 notes across Windows, macOS, and Linux (R-devel &amp; R-release). A permanent, citable snapshot is archived on Zenodo (DOI above).</p>
+<p><strong>Status:</strong> <code>spconform</code> v0.2.0 is on CRAN. Version 0.2.1 is in preparation: it adds CV+/jackknife+ calibration, coordinate scaling, spatial-block bandwidth selection, and a round of correctness fixes from a full code review (see NEWS.md). A permanent, citable snapshot is archived on Zenodo (DOI above).</p>
 </blockquote>
 <hr>
 </div>
@@ -153,7 +154,7 @@
 <span></span>
 <span><span class="co"># Or the development version from GitHub:</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"amjed-droid/spconform"</span><span class="op">)</span></span></code></pre></div>
-<p><strong>Dependencies</strong>: The package imports only <code>stats</code> (base R). Suggested packages (<code>sp</code>, <code>knitr</code>, <code>rmarkdown</code>) are used to build and run the vignettes and extended examples, and are not required for core package functionality.</p>
+<p><strong>Dependencies</strong>: The package imports only base R packages (<code>stats</code>, <code>graphics</code>, <code>grDevices</code>, <code>parallel</code>). Suggested packages (<code>sf</code>, <code>sp</code>, <code>spdep</code>, <code>mgcv</code>, <code>knitr</code>, <code>rmarkdown</code>) enable spatial-object input, GAM predictors, and the vignettes, and are not required for core package functionality.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -211,7 +212,8 @@
 <p><code>spconform</code> includes a multi-panel diagnostic suite (<code><a href="reference/diagnose.html">diagnose()</a></code>) to evaluate marginal coverage, conditional coverage across spatial strata, boundary effects, and the distribution of nonconformity scores:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Generate a comprehensive 4-panel diagnostic plot</span></span>
-<span><span class="va">diag</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/diagnose.html">diagnose</a></span><span class="op">(</span><span class="va">out</span>, y_true <span class="op">=</span> <span class="va">y</span><span class="op">[</span><span class="op">-</span><span class="va">idx</span><span class="op">]</span>, s_test <span class="op">=</span> <span class="va">s</span><span class="op">[</span><span class="op">-</span><span class="va">idx</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="va">diag</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/diagnose.html">diagnose</a></span><span class="op">(</span><span class="va">out</span>, y_true <span class="op">=</span> <span class="va">y</span><span class="op">[</span><span class="op">-</span><span class="va">idx</span><span class="op">]</span>,</span>
+<span>                 s_test <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">meuse</span><span class="op">[</span><span class="op">-</span><span class="va">idx</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="st">"y"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">diag</span><span class="op">)</span> <span class="co"># S3 plot method for visual inspection</span></span>
 <span></span>
 <span><span class="co"># View S3 printed summary including Moran's I</span></span>
@@ -357,11 +359,11 @@
 <li>
 <strong>Finite-sample coverage</strong>: Maintains coverage close to nominal level regardless of predictor misspecification (under local exchangeability).</li>
 <li>
-<strong>Lightweight</strong>: Imports only <code>stats</code>; no heavy spatial-modelling dependencies.</li>
+<strong>Lightweight</strong>: Imports only base R packages; no heavy spatial-modelling dependencies.</li>
 <li>
 <strong>Idiomatic R Design</strong>: Seamless integration with the R ecosystem via full support for standard S3 generics (<code>predict</code>, <code>residuals</code>, <code>plot</code>, <code>print</code>, <code>summary</code>, <code>as.data.frame</code>).</li>
 <li>
-<strong>Advanced Diagnostics</strong>: Built-in 4-panel visual diagnostics including evaluation of spatial fairness and Moran’s <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math> test for residual spatial autocorrelation.</li>
+<strong>Advanced Diagnostics</strong>: Built-in 4-panel visual diagnostics including evaluation of conditional coverage across spatial strata and Moran’s <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math> test for residual spatial autocorrelation.</li>
 </ul>
 <hr>
 </div>

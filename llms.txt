@@ -7,7 +7,7 @@ DOI](https://img.shields.io/badge/DOI-10.32614%2FCRAN.package.spconform-blue.svg
 [![R-CMD-check](https://github.com/amjed-droid/spconform/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/amjed-droid/spconform/actions/workflows/R-CMD-check.yaml)
 [![License: GPL
 v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://cran.r-project.org/web/licenses/GPL-3)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24898171.svg)](https://doi.org/10.5281/zenodo.21862024)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21862024.svg)](https://doi.org/10.5281/zenodo.21862024)
 [![CRAN RStudio mirror
 downloads](https://cranlogs.r-pkg.org/badges/grand-total/spconform)](https://r-pkg.org/pkg/spconform)
 
@@ -20,6 +20,10 @@ It relaxes the exchangeability assumption of standard conformal
 prediction by using spatial-distance and graph-neighbourhood kernel
 weights, offering a unified framework for both **geostatistical
 (point-referenced)** and **areal (lattice)** data structures.
+
+`spconform` is listed in the [CRAN Task View: Analysis of Spatial
+Data](https://cran.r-project.org/view=Spatial) under *Machine learning
+of spatial data*.
 
 ------------------------------------------------------------------------
 
@@ -47,11 +51,11 @@ CRAN.
 prediction spanning both major spatial data structures with optional
 spatio-temporal extension.
 
-> **Status:** `spconform` v0.2.0 is prepared and fully validated for
-> CRAN. It passes strict `R CMD check --as-cran` with 0 errors, 0
-> warnings, and 0 notes across Windows, macOS, and Linux (R-devel &
-> R-release). A permanent, citable snapshot is archived on Zenodo (DOI
-> above).
+> **Status:** `spconform` v0.2.0 is on CRAN. Version 0.2.1 is in
+> preparation: it adds CV+/jackknife+ calibration, coordinate scaling,
+> spatial-block bandwidth selection, and a round of correctness fixes
+> from a full code review (see NEWS.md). A permanent, citable snapshot
+> is archived on Zenodo (DOI above).
 
 ------------------------------------------------------------------------
 
@@ -66,9 +70,10 @@ install.packages("spconform")
 remotes::install_github("amjed-droid/spconform")
 ```
 
-**Dependencies**: The package imports only `stats` (base R). Suggested
-packages (`sp`, `knitr`, `rmarkdown`) are used to build and run the
-vignettes and extended examples, and are not required for core package
+**Dependencies**: The package imports only base R packages (`stats`,
+`graphics`, `grDevices`, `parallel`). Suggested packages (`sf`, `sp`,
+`spdep`, `mgcv`, `knitr`, `rmarkdown`) enable spatial-object input, GAM
+predictors, and the vignettes, and are not required for core package
 functionality.
 
 ------------------------------------------------------------------------
@@ -132,7 +137,8 @@ strata, boundary effects, and the distribution of nonconformity scores:
 ``` r
 
 # Generate a comprehensive 4-panel diagnostic plot
-diag <- diagnose(out, y_true = y[-idx], s_test = s[-idx])
+diag <- diagnose(out, y_true = y[-idx],
+                 s_test = as.matrix(meuse[-idx, c("x", "y")]))
 plot(diag) # S3 plot method for visual inspection
 
 # View S3 printed summary including Moran's I
@@ -264,14 +270,14 @@ monitored via GitHub Actions.
 - **Finite-sample coverage**: Maintains coverage close to nominal level
   regardless of predictor misspecification (under local
   exchangeability).
-- **Lightweight**: Imports only `stats`; no heavy spatial-modelling
-  dependencies.
+- **Lightweight**: Imports only base R packages; no heavy
+  spatial-modelling dependencies.
 - **Idiomatic R Design**: Seamless integration with the R ecosystem via
   full support for standard S3 generics (`predict`, `residuals`, `plot`,
   `print`, `summary`, `as.data.frame`).
 - **Advanced Diagnostics**: Built-in 4-panel visual diagnostics
-  including evaluation of spatial fairness and Moran’s $`I`$ test for
-  residual spatial autocorrelation.
+  including evaluation of conditional coverage across spatial strata and
+  Moran’s $`I`$ test for residual spatial autocorrelation.
 
 ------------------------------------------------------------------------
 
