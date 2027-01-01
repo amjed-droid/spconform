@@ -12,5 +12,5 @@
 \item{...}{Additional arguments.}
 }
 \description{
-Print Method for spconform_coverage_report Objects
+Displays empirical coverage, mean interval width and mean Winkler score against the nominal level, with the number of evaluated and excluded observations.
 }

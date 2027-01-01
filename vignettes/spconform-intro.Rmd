@@ -24,13 +24,13 @@ library(spconform)
 
 ## Overview
 
-`spconform` provides distribution-free, finite-sample prediction intervals for spatial and spatio-temporally dependent data by relaxing the standard exchangeability assumption. It provides two foundational procedures:
+`spconform` provides distribution-free, locally calibrated prediction intervals for spatial and spatio-temporally dependent data by relaxing the standard exchangeability assumption. Under spatial dependence the default local weighting targets approximate local coverage; an exact weighted-exchangeability form is available for split calibration via `weighting = "exact"` (Tibshirani et al., 2019). It provides two foundational procedures:
 
 - `scp_geostatistical()` for point-referenced (geostatistical) data, implementing locally weighted split conformal prediction with spatial (and spatio-temporal) distance kernels.
 - `scp_areal()` for areal (lattice) data, implementing neighbourhood-weighted leave-one-out conformal prediction based on graph adjacency structures.
 - `diagnose()` for comprehensive multi-panel diagnostics: assessing marginal validity, Winkler Interval Score (WIS) sharpness, conditional coverage across spatial strata, boundary effects, and Moran's $I$ spatial residual autocorrelation.
 
-Both procedures are **model-agnostic**: you can supply any point predictor (e.g., Random Forest, Kriging, GAM, Splines, or Neural Networks), and `spconform` constructs finite-sample valid prediction intervals regardless of model misspecification.
+Both procedures are **model-agnostic**: you can supply any point predictor (e.g., Random Forest, Kriging, GAM, Splines, or Neural Networks), and `spconform` constructs locally calibrated prediction intervals even when the point predictor is misspecified; calibration quality still depends on how well local weighting approximates the dependence structure, so empirical coverage should be audited with `diagnose()`.
 
 ---
 
@@ -110,7 +110,7 @@ plot(out, y_true = y_test)
 
 `spconform` includes an advanced spatial diagnostic tool that evaluates:
 1. **Marginal Coverage** and the strictly proper **Winkler Interval Score (WIS)**.
-2. **Spatial Residual Autocorrelation (Moran's $I$)** to verify absence of unmodeled spatial error clustering.
+2. **Spatial Residual Autocorrelation (Moran's $I$)** to check for evidence of unmodelled spatial error clustering (non-rejection is not proof of absence).
 3. **Conditional Coverage across Spatial Strata Quadrants**.
 4. **Boundary Proximity Effects** via 2D convex hull geometric analysis.
 
@@ -162,6 +162,8 @@ for (i in 1:n_cells) {
 # Run 80% Areal Conformal Prediction
 out_areal <- scp_areal(y = agg$y, adjacency = adj, alpha = 0.20, decay = 1.0)
 print(out_areal)
+# Descriptive only: evaluated on the same units used for calibration,
+# so this is not an out-of-sample coverage estimate.
 coverage_report(out_areal, agg$y)
 ```
 
@@ -171,12 +173,63 @@ plot(out_areal, y_true = agg$y)
 
 ---
 
-## 4. Software Architecture & Portability
+## 4. Decoupled Fit & Predict Workflow (`scp_fit()`)
 
-`spconform` is implemented in 100% pure Base R (importing only standard `stats`, `graphics`, and `grDevices`), ensuring:
-- **Zero Heavy Dependencies**: Installs instantly without compilers or external C++ libraries.
-- **Universal Portability**: 13/13 Green status across all Linux, macOS (Apple Silicon & Intel), and Windows platforms.
-- **Strict Reproducibility**: Autonomous execution scripts that replicate all findings in sub-second speeds.
+Starting in `spconform` 0.2.0, `pred_fun` is optional (`pred_fun = NULL` uses the built-in `"trend"` predictor via `sp_predictor()`), and model fitting can be decoupled from prediction using `scp_fit()` and `predict()`:
+
+```r
+# Fit and calibrate once (returns an 'spconform_fit' object)
+fit <- scp_fit(s_train, y_train)
+
+# Query intervals at any alpha without refitting
+pred_90 <- predict(fit, newdata = s_test, alpha = 0.10)
+coverage_report(pred_90, y_test)
+```
+
+For areal data with `sf` polygons or `spdep` objects (`nb` / `listw`), `sp_adjacency()` constructs the binary contiguity matrix in one line without manual loops.
+
+---
+
+## 5. Small Samples, Mixed Units, and Bandwidth Choice (0.2.1)
+
+For small samples or short sliding windows, CV+ calibration uses
+every observation for both fitting and calibration, avoiding the
+instability of a tiny split calibration set:
+
+```{r, eval = FALSE}
+fit_cv <- scp_fit(s_train, y_train, calibration = "cv+",
+                  nfolds = 5, seed = 1)
+fit_jk <- scp_fit(s_train, y_train, calibration = "jackknife+",
+                  seed = 1)
+```
+
+If coordinates mix units or scales (kilometres horizontally and
+metres vertically, or space with elevation/time), standardise them
+using training statistics only, optionally reweighting dimensions:
+
+```{r, eval = FALSE}
+fit_scaled <- scp_fit(s_train, y_train, scale_coords = TRUE,
+                      coord_weights = c(1, 1), seed = 1)
+```
+
+Coverage is sensitive to the kernel bandwidth under spatial
+heteroskedasticity. Select it by spatial-block validation:
+
+```{r, eval = FALSE}
+select_bandwidth(s_train, y_train, alpha = 0.10, seed = 1)
+```
+
+`coverage_report()` also returns a binomial p-value and
+confidence interval for empirical coverage versus the nominal
+level; `boundary_diagnostics()` and `strata_diagnostics()` return
+p-values for boundary degradation and coverage homogeneity across
+strata. Treat these p-values as screening devices: spatial
+dependence among evaluation points makes independence-based tests
+optimistic.
+
+## 6. Implementation Notes
+
+`spconform` is written in base R and uses only functions from the base packages `stats`, `graphics`, `grDevices`, and `parallel`, so it requires no compiler or external libraries. Suggested packages (`sp`, `sf`, `spdep`, `mgcv`, `knitr`, `rmarkdown`) are used for spatial object ingestion, GAM predictors, and building vignettes.
 
 ---
 
@@ -186,3 +239,5 @@ plot(out_areal, y_true = agg$y)
 - Pebesma, E. J., and Bivand, R. S. (2005). Classes and Methods for Spatial Data in R. *R News*, 5(2), 9–13.
 - Winkler, R. L. (1972). A Decision-Theoretic Approach to Interval Estimation. *Journal of the American Statistical Association*, 67(337), 187–191.
 - Vovk, V., Gammerman, A., and Shafer, G. (2005). *Algorithmic Learning in a Random World*. Springer.
+- Barber, R. F., Candes, E. J., Ramdas, A., and Tibshirani, R. J. (2021). Predictive Inference with the Jackknife+. *Annals of Statistics*, 49(1), 486-507.
+- Tibshirani, R. J., Barber, R. F., Candes, E. J., and Ramdas, A. (2019). Conformal Prediction Under Covariate Shift. *Advances in Neural Information Processing Systems*, 32.

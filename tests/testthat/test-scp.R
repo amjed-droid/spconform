@@ -144,7 +144,10 @@ test_that("v0.1.2: single vector query point s0 works without error", {
 
   # Single point query as a numeric vector (was a fatal dimension bug in v0.1.1)
   s0_vec <- c(0.45, 0.65)
-  out_single <- scp_geostatistical(s_tr, y_tr, s0_vec, pfun, alpha = 0.1, seed = 1)
+  expect_warning(
+    out_single <- scp_geostatistical(s_tr, y_tr, s0_vec, pfun, alpha = 0.1, seed = 1),
+    "very small"
+)
   expect_s3_class(out_single, "spconform")
   expect_equal(length(out_single$pred), 1)
   expect_true(out_single$upper >= out_single$lower)
@@ -210,7 +213,9 @@ test_that("v0.1.2: defensive input validation detects NAs and bad arguments", {
   expect_error(scp_areal(c(1, NA), adjacency = adj), "missing")
   adj_na <- adj; adj_na[1, 2] <- NA
   expect_error(scp_areal(c(1, 2), adjacency = adj_na), "missing")
-  expect_error(scp_areal(c(1, 2), X = matrix(c(1, NA), 2, 1), adjacency = adj), "missing")
+  adj3 <- matrix(c(0, 1, 0, 1, 0, 1, 0, 1, 0), 3, 3)
+  expect_error(scp_areal(c(1, 2, 3), X = matrix(c(1, NA, 3), 3, 1),
+                         adjacency = adj3), "missing")
 })
 
 test_that("v0.1.2: modular diagnostic functions work independently and programmatically", {
@@ -767,4 +772,42 @@ test_that("v0.1.3: parallel execution works with k_neighbors subsetting", {
   
   expect_equal(res_k_seq$lower, res_k_par$lower, tolerance = 1e-12)
   expect_equal(res_k_seq$upper, res_k_par$upper, tolerance = 1e-12)
+})
+
+test_that("v0.1.3: spatial_moran matches spdep::moran.test randomisation variance", {
+  skip_if_not_installed("spdep")
+  set.seed(123)
+  n <- 40
+  s_test <- matrix(runif(2 * n), ncol = 2)
+  raw_resids <- rnorm(n)
+
+  # spatial_moran computes residuals as y_true - object
+  res <- spatial_moran(rep(0, n), y_true = raw_resids, s_test = s_test)
+
+  d <- as.matrix(stats::dist(s_test))
+  W <- ifelse(d > 0, 1 / pmax(d, 1e-10), 0)
+  diag(W) <- 0
+  rs <- rowSums(W)
+  rs[rs == 0] <- 1
+  W_norm <- W / rs
+
+  lw <- suppressWarnings(spdep::mat2listw(W_norm, style = "M"))
+  ref <- spdep::moran.test(raw_resids, lw, randomisation = TRUE, alternative = "two.sided")
+
+  expect_equal(res$moran_i, unname(ref$estimate["Moran I statistic"]), tolerance = 1e-10)
+  expect_equal(res$z_score, unname(ref$statistic), tolerance = 1e-10)
+  expect_equal(res$p_value, unname(ref$p.value), tolerance = 1e-10)
+})
+
+test_that("v0.2.0: spatial_moran detects clear spatial autocorrelation", {
+  set.seed(42)
+  n <- 60
+  s_test <- matrix(runif(2 * n), ncol = 2)
+  # Smooth spatial pattern with strong positive autocorrelation
+  spat_resids <- sin(4 * s_test[, 1]) + cos(4 * s_test[, 2]) + rnorm(n, sd = 0.05)
+
+  res <- spatial_moran(rep(0, n), y_true = spat_resids, s_test = s_test)
+  expect_gt(res$moran_i, 0.2)
+  expect_gt(res$z_score, 2)
+  expect_lt(res$p_value, 0.05)
 })

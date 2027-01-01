@@ -9,7 +9,9 @@
 \arguments{
 \item{object}{An object of class \code{"spconform"}.}
 
-\item{y_true}{Numeric vector of true observed responses at prediction locations.}
+\item{y_true}{Numeric vector of true observed responses at prediction
+locations (required; an spconform object stores predictions, not
+fitting residuals). Missing values propagate to the residuals.}
 
 \item{type}{Character string indicating residual type: \code{"response"}
 (raw residuals \eqn{y - \hat{y}}) or \code{"abs"} (absolute nonconformity scores

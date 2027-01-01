@@ -47,7 +47,7 @@ CRAN.
 prediction spanning both major spatial data structures with optional
 spatio-temporal extension.
 
-> **Status:** `spconform` v0.1.3 is prepared and fully validated for
+> **Status:** `spconform` v0.2.0 is prepared and fully validated for
 > CRAN. It passes strict `R CMD check --as-cran` with 0 errors, 0
 > warnings, and 0 notes across Windows, macOS, and Linux (R-devel &
 > R-release). A permanent, citable snapshot is archived on Zenodo (DOI
@@ -83,7 +83,7 @@ library(spconform)
 library(sp)
 
 data(meuse)
-# In v0.1.3: Natively accepts sf, sp, data.frame (coords = c("x", "y")), or raw matrices
+# In v0.2.0: Natively accepts sf, sp, data.frame (coords = c("x", "y")), or raw matrices
 y <- log(meuse$zinc)
 
 # Any user-supplied point predictor
@@ -171,7 +171,7 @@ cell_coords <- unique(meuse[, c("cell_id", "cell_x", "cell_y")])
 agg <- merge(agg, cell_coords, by = "cell_id")
 agg <- agg[order(agg$cell_id), ]
 
-# In v0.1.3: Easily construct adjacency without manual loops:
+# In v0.2.0: Easily construct adjacency without manual loops:
 # - Directly from sf polygons: scp_areal(y = "val", data = my_sf_polygons)
 # - Using sp_adjacency(): adj <- sp_adjacency(my_sf_polygons, contiguity = "queen")
 # - From spdep neighbor list: scp_areal(y, adjacency = nb)

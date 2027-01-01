@@ -20,13 +20,27 @@ An S3 object of class \code{"spconform_moran"} containing:
   \item{expected}{Theoretical expectation \eqn{-1/(n-1)} under spatial independence.}
   \item{z_score}{Standardized normal z-score under the randomization assumption.}
   \item{p_value}{Two-sided p-value against the null hypothesis of spatial randomness.}
-  \item{is_random}{Logical; \code{TRUE} if p-value >= 0.05.}
-  \item{moran_i_miscoverage}{Moran's I on binary hit/miss indicators if available.}
+  \item{is_random}{Logical; \code{TRUE} if p-value >= 0.05, \code{NA} if not
+    computable. Non-rejection is not proof of spatial randomness.}
+  \item{computable}{Logical; \code{FALSE} when Moran's I cannot be computed
+    (constant residuals, all locations identical, or non-positive
+    randomization variance); then \code{moran_i}, \code{z_score} and
+    \code{p_value} are \code{NA} and \code{reason} explains why.}
+  \item{reason}{Character; why the statistic is not computable, else \code{NA}.}
+  \item{moran_i_miscoverage}{Moran's I on binary hit/miss indicators if available
+    (descriptive only; no p-value is computed for it).}
 }
 }
 \description{
 Evaluates spatial autocorrelation and clustering among prediction residuals
 and binary miscoverage indicators using Moran's \eqn{I} statistic.
+}
+\details{
+Weights are row-standardised inverse distances. Duplicate locations
+(distance zero) are given the weight of the smallest positive distance
+rather than weight zero. Missing or non-finite residuals/coordinates
+are an error, not silently dropped. The normal-approximation p-value
+is unreliable for small \code{n} (below about 10).
 }
 \examples{
 set.seed(42)
@@ -42,7 +56,7 @@ print(m_res)
 \references{
 Cliff, A. D. and Ord, J. K. (1981). \emph{Spatial Processes: Models & Applications}. Pion, London.
 
-Mao, H., Martin, R., and Reich, B. J. (2024). Valid Conformal Prediction
-for Dependent Data. \emph{Journal of the American Statistical Association},
-119(546), 1269--1281. \doi{10.1080/01621459.2022.2147531}.
+Mao, H., Martin, R., and Reich, B. J. (2024). Valid Model-Free Spatial
+Prediction. \emph{Journal of the American Statistical Association},
+119(546), 904--914. \doi{10.1080/01621459.2022.2147531}.
 }

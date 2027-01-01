@@ -13,7 +13,10 @@ strata_diagnostics(object, y_true, s_test, n_bins = 4)
 
 \item{s_test}{Numeric matrix of spatial coordinates (\eqn{m \times 2}).}
 
-\item{n_bins}{Integer; number of spatial bins per coordinate axis (default 4).}
+\item{n_bins}{Positive integer; number of equal-width spatial bins per
+coordinate axis (default 4). Equal-width bins can leave strata with
+very few points; strata with fewer than 5 evaluated points trigger a
+warning and their coverage (often 0 or 100\%) should not be over-read.}
 }
 \value{
 An S3 object of class \code{"spconform_strata"} containing a data frame
@@ -22,6 +25,14 @@ An S3 object of class \code{"spconform_strata"} containing a data frame
 \description{
 Partitions the spatial domain into coordinate grid strata/quadrants and audits
 local empirical coverage, interval widths, and Winkler scores.
+}
+\details{
+Coverage, width and Winkler use complete cases only with one shared
+denominator per stratum (\code{n} evaluated of \code{n_total});
+missing rows are counted, never treated as misses. Empty bins are
+dropped and counted in \code{n_empty_bins}. The homogeneity p-value
+assumes independent evaluation points and is anti-conservative under
+spatial dependence.
 }
 \examples{
 set.seed(42)

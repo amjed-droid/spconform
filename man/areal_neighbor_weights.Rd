@@ -9,9 +9,16 @@ areal_neighbor_weights(i0, adjacency, decay = 1)
 \arguments{
 \item{i0}{Integer index of the target (unobserved / held-out) areal unit.}
 
-\item{adjacency}{A square 0/1 (or weighted) adjacency matrix describing
-the neighbourhood structure of the areal units (e.g. a spatial contiguity
-matrix). Row/column \code{i0} corresponds to the target unit.}
+\item{adjacency}{A square adjacency matrix describing the
+neighbourhood structure of the areal units (e.g. a spatial
+contiguity matrix). Row/column \code{i0} corresponds to the target
+unit. Only the presence of an edge matters: non-zero entries are
+binarised, so supplied edge weights are \emph{not} used as weights
+(weights come from graph-hop distance and \code{decay} only).
+Negative or missing entries are rejected. If the matrix is not
+symmetric it is symmetrised by union (an edge listed in either
+direction counts) with a warning, so transposing the input cannot
+silently change the result.}
 
 \item{decay}{Numeric decay rate applied to graph distance (number of hops)
 from \code{i0}; larger values down-weight distant neighbours more

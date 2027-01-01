@@ -9,21 +9,26 @@
 \arguments{
 \item{object}{An object of class \code{"spconform"}.}
 
-\item{newdata}{Optional new spatial query locations.}
+\item{newdata}{Optional new spatial query locations. Requires the object
+to contain a fitted model (\code{object$fit}).}
 
-\item{interval}{Character string specifying the type of prediction intervals
-to extract: \code{"none"} (point predictions only) or
-\code{"prediction"} (matrix with fit, lwr, upr).}
+\item{interval}{Type of output. The default is \code{"none"} (point
+predictions only) both with and without \code{newdata}, matching the
+usual \code{predict} convention. \code{"prediction"} returns interval
+bounds: a matrix with columns \code{fit}, \code{lwr}, \code{upr}
+without \code{newdata}, or an \code{"spconform_prediction"} object
+with \code{newdata} (see \code{\link{predict.spconform_fit}}).}
 
-\item{...}{Further arguments passed to or from other methods.}
+\item{...}{Further arguments passed to \code{predict.spconform_fit}
+when \code{newdata} is supplied; must be empty otherwise.}
 }
 \value{
-If \code{interval = "none"}, a numeric vector of point predictions.
-  If \code{interval = "prediction"}, a numeric matrix with columns \code{fit},
-  \code{lwr}, and \code{upr}.
+A numeric vector of point predictions
+  (\code{interval = "none"}), a fit/lwr/upr matrix, or an
+  \code{"spconform_prediction"} object (\code{interval = "prediction"}).
 }
 \description{
-Extracts point predictions or prediction interval bounds from a fitted
-\code{spconform} object. If \code{newdata} is provided and the object contains
-a fitted model, evaluates new prediction intervals.
+Extracts point predictions or prediction interval bounds from an
+\code{spconform} object. If \code{newdata} is provided and the object
+contains a fitted model, evaluates predictions at the new locations.
 }

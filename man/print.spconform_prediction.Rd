@@ -12,5 +12,5 @@
 \item{...}{Further arguments (unused).}
 }
 \description{
-Print Method for spconform_prediction Objects
+Displays target coverage, number of prediction points and a preview table of point predictions with interval bounds and widths.
 }

@@ -21,17 +21,24 @@ and spatial autocorrelation diagnostics.}
 
 \item{plot}{Logical; if \code{TRUE} (default), generates a multi-panel diagnostic plot.}
 
-\item{...}{Additional graphical parameters passed to internal plotting methods.}
+\item{...}{Additional graphical parameters passed to \code{plot} for the diagnostic object.}
 }
 \value{
 An S3 object of class \code{"spconform_diagnose"} containing:
 \describe{
-  \item{marginal}{List with coverage, mean width, median width, sd width, Winkler score, and sample size.}
-  \item{conditional}{Data frame of coverage and widths partitioned by spatial quadrant (class \code{"spconform_strata"}).}
+  \item{marginal}{List with coverage, mean/median/sd width, Winkler score, and
+    \code{n} evaluated of \code{n_total} rows (\code{n_missing} excluded).
+    All marginal quantities share the same complete-case denominator.}
+  \item{conditional}{Object of class \code{"spconform_strata"} with coverage and widths by spatial quadrant, or \code{NULL}.}
   \item{boundary}{Object of class \code{"spconform_boundary"} comparing edge vs interior units.}
   \item{spatial_autocorr}{Object of class \code{"spconform_moran"} with Moran's I statistics.}
-  \item{scores}{Summary of nonconformity score moments and quantiles.}
-  \item{raw_scores}{Numeric vector of nonconformity scores.}
+  \item{scores}{Summary of true nonconformity scores \eqn{|y - \hat{y}|} at the evaluation points.}
+  \item{raw_scores}{Numeric vector of true nonconformity scores \eqn{|y - \hat{y}|}
+    (\code{NA} where \code{y_true} or the prediction is missing/non-finite).}
+  \item{raw_residuals}{Signed residuals \eqn{y - \hat{y}} (used for the QQ panel).}
+  \item{half_widths}{Summary of interval half-widths \eqn{\max(upper-pred, pred-lower)},
+    reported separately: half-widths are not nonconformity scores.}
+  \item{raw_half_widths}{Numeric vector of interval half-widths.}
   \item{alpha}{Miscoverage level of the evaluated object.}
 }
 }
@@ -45,7 +52,7 @@ across spatial strata, boundary proximity effects, spatial residual autocorrelat
 The diagnostic suite coordinates modular audits across the prediction intervals:
 \enumerate{
   \item \strong{Marginal Validity & Sharpness}: Evaluates empirical coverage
-    and the strictly proper Winkler Interval Score (WIS; Winkler 1972).
+    and the Winkler Interval Score (WIS; Winkler 1972), a proper interval score.
   \item \strong{Conditional Spatial Stratification}: Calls \code{\link{strata_diagnostics}}
     to evaluate local coverage across quadrants.
   \item \strong{Convex Hull Boundary Proximity}: Calls \code{\link{boundary_diagnostics}}
@@ -77,9 +84,9 @@ as.data.frame(diag_res)
 Winkler, R. L. (1972). A Decision-Theoretic Approach to Interval Estimation.
 \emph{Journal of the American Statistical Association}, 67(337), 187--191.
 
-Mao, H., Martin, R., and Reich, B. J. (2024). Valid Conformal Prediction
-for Dependent Data. \emph{Journal of the American Statistical Association},
-119(546), 1269--1281. \doi{10.1080/01621459.2022.2147531}.
+Mao, H., Martin, R., and Reich, B. J. (2024). Valid Model-Free Spatial
+Prediction. \emph{Journal of the American Statistical Association},
+119(546), 904--914. \doi{10.1080/01621459.2022.2147531}.
 
 Susmann, H. P. (2024). Adaptive Conformal Prediction for Spatial Data.
 \emph{Computo}, \doi{10.57750/edan-5f53}.

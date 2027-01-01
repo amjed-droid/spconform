@@ -20,7 +20,7 @@ knitr::opts_chunk$set(
 
 Process-based land surface and climate models (such as **JULES** in the Global Carbon Budget) predict gridded forest productivity (Gross Primary Productivity, **GPP**) from meteorological drivers like temperature and precipitation. When an extreme climate event—such as a severe regional drought—hits an ecosystem, these models often fail to capture non-linear ecosystem collapse and increased local volatility.
 
-This vignette demonstrates how `spconform` wraps around any climate or ecosystem model to:
+This vignette uses **simulated** gridded data (not observations) to demonstrate how `spconform` wraps around any climate or ecosystem model to:
 
 1. Generate **distribution-free 90% conformal prediction intervals** across gridded spatial cells (`scp_geostatistical()` and `scp_areal()`).
 2. Audit **where and how the underlying model fails** using `coverage_report()` and `diagnose()`.
@@ -135,6 +135,7 @@ out_areal <- scp_areal(
   adjacency = adj,
   alpha     = 0.10
 )
+# Descriptive only: same units as calibration, not out-of-sample.
 coverage_report(out_areal, gpp_drought)
 ```
 
@@ -142,12 +143,12 @@ coverage_report(out_areal, gpp_drought)
 
 ## Step 4: Spatial Diagnostics (`diagnose()`)
 
-Finally, `diagnose()` reveals the exact spatial footprint of model failure:
+Finally, `diagnose()` reveals the spatial footprint of model failure:
 
-- **Spatial Autocorrelation (Moran's $I$):** Detects strong residual clustering ($I = +0.3175, p < 0.0001$) driven by the unmodeled drought regime.
-- **Conditional Spatial Strata:** Stable western strata (`Q1-1` through `Q3-2`) achieve `100%` coverage with narrower intervals (`7.58–8.74`), whereas drought-affected eastern strata (`Q4-1` through `Q4-4`) drop to `81.8%–90.0%` coverage while interval widths spike to `9.31–9.45` and Winkler Scores rise to `12.41`.
+- **Spatial Autocorrelation (Moran's $I$):** residual clustering driven by the unmodelled drought regime.
+- **Conditional Spatial Strata:** stable western strata retain near-nominal coverage with narrower intervals, whereas drought-affected eastern strata lose coverage while interval widths and Winkler scores rise. `coverage_report()` also returns a binomial p-value for coverage versus nominal, and `strata_diagnostics()` a coverage-homogeneity p-value; both are independence-based screening devices and are optimistic under spatial dependence.
 
-```{r diagnostics, fig.cap="Four-panel spatial diagnostic audit of the gridded forest drought model."}
+```{r diagnostics, fig.cap="Spatial diagnostic audit of the gridded forest drought model."}
 diag <- diagnose(out_geo, y_true = gpp_drought[test_idx], s_test = s_coords[test_idx, ])
 print(diag)
 plot(diag)

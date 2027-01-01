@@ -14,6 +14,7 @@
   parallel = FALSE,
   n_cores = NULL,
   batch_size = 2000,
+  weighting = NULL,
   interval = c("prediction", "none"),
   ...
 )
@@ -22,41 +23,69 @@
 \item{object}{An object of class \code{"spconform_fit"}.}
 
 \item{newdata}{Spatial coordinates at which predictions and intervals are desired:
-an \eqn{m \times 2} numeric matrix, \code{data.frame}, \code{sf} point object,
-or \code{sp} object.}
+a numeric matrix, \code{data.frame}, \code{sf} point object, or \code{sp}
+object, with the same number of coordinate columns as the training data
+and only finite values.}
 
 \item{alpha}{Optional numeric miscoverage level in (0, 1). If \code{NULL} (default),
-inherits the default miscoverage level from \code{object$alpha}.}
+inherits the miscoverage level from \code{object$alpha}. Ignored when
+\code{interval = "none"}.}
 
 \item{coords}{Optional character vector of length 2 giving coordinate column
 names when \code{newdata} is a \code{data.frame}.}
 
-\item{k_neighbors}{Optional integer; number of nearest calibration neighbours
-to retain. If \code{NULL}, uses \code{object$k_neighbors}.}
+\item{k_neighbors}{Optional positive integer; number of nearest calibration
+neighbours to retain. If \code{NULL}, uses \code{object$k_neighbors}.}
 
-\item{t_new}{Optional numeric vector of temporal indices at \code{newdata}.}
+\item{t_new}{Optional finite numeric vector of temporal indices at
+\code{newdata}, one per row. Warned about and ignored if the fit has no
+temporal calibration times; conversely, omitting it for a temporal fit
+drops the temporal weights (with a warning).}
 
-\item{parallel}{Logical; if \code{TRUE}, parallelizes spatial kernel weight computation
-and interval evaluation across multiple CPU cores. Default is \code{FALSE}.}
+\item{parallel}{Logical; if \code{TRUE}, parallelises interval evaluation
+across CPU cores. Only used for split calibration with at least 50 query
+points; otherwise it is ignored with a warning. Worker failures fall
+back to sequential evaluation with a warning.}
 
-\item{n_cores}{Optional integer specifying the number of CPU cores to use when
-\code{parallel = TRUE}. Defaults to \code{max(1, parallel::detectCores() - 1)}.}
+\item{n_cores}{Optional positive integer number of CPU cores to use when
+\code{parallel = TRUE}. Defaults to \code{max(1, parallel::detectCores() - 1)}.
+Validated whenever supplied, even if parallel evaluation is not used.}
 
-\item{batch_size}{Integer specifying the batch chunk size for vectorized matrix distance
-calculations (default 2000). Controls peak memory footprint on large spatial grids.}
+\item{batch_size}{Positive integer chunk size for vectorised distance
+calculations (default 2000). Controls peak memory on large grids.}
+
+\item{weighting}{Either \code{"local"} (default) or \code{"exact"}; see
+\code{\link{conformal_quantile}}. If \code{NULL}, inherits the weighting
+stored in the fitted object. \code{"exact"} is only defined for split
+calibration: with \code{"cv+"}/\code{"jackknife+"} it is downgraded to
+\code{"local"} with a warning, never applied to fold residuals.}
 
 \item{interval}{Character string specifying output format: \code{"prediction"}
-(returns an \code{"spconform_prediction"} object with \code{pred}, \code{lower}, \code{upper})
-or \code{"none"} (returns numeric vector of point predictions only).}
+(default; returns an \code{"spconform_prediction"} object) or \code{"none"}
+(returns a numeric vector of point predictions only).}
 
-\item{...}{Further arguments passed to or from other methods.}
+\item{...}{Further arguments (currently unused).}
 }
 \value{
-If \code{interval = "prediction"}, an object of class \code{c("spconform_prediction", "spconform", "list")}
-  containing \code{pred}, \code{lower}, \code{upper}, \code{width}, \code{alpha}, \code{s0}, and \code{fit}.
-  If \code{interval = "none"}, a numeric vector of point predictions.
+If \code{interval = "prediction"}, an object of class
+  \code{c("spconform_prediction", "spconform", "list")} containing
+  \code{pred}, \code{lower}, \code{upper}, \code{width}, \code{alpha},
+  \code{weighting} (after any downgrade), \code{calibration}, \code{s0},
+  and \code{fit}. If \code{interval = "none"}, a numeric vector of point
+  predictions.
 }
 \description{
-Evaluates point predictions and distribution-free locally weighted conformal
-prediction intervals at new spatial query locations using a fitted \code{"spconform_fit"} object.
+Evaluates point predictions and locally weighted conformal prediction
+intervals at new spatial query locations using a fitted
+\code{"spconform_fit"} object.
+}
+\details{
+Localisation is heuristic: distance-weighted calibration, optional
+\code{k_neighbors} truncation, and the locally weighted CV+/jackknife+
+endpoints do not inherit the exact finite-sample coverage guarantees of
+unweighted split conformal or of Barber et al. (2021) CV+. They target
+approximately correct local coverage under spatial dependence. The
+\code{"exact"} weighting is exact only under the weighted-exchangeability
+assumption of Tibshirani et al. (2019), which spatial kernel weights do
+not generally satisfy.
 }

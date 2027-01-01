@@ -9,8 +9,9 @@
 \arguments{
 \item{x}{An object of class \code{"spconform_boundary"}.}
 
-\item{...}{Further graphical arguments.}
+\item{...}{Further graphical arguments; \code{ylim}, \code{col},
+\code{main} and \code{ylab} override the defaults.}
 }
 \description{
-Plot Method for spconform_boundary Objects
+Bar plot of empirical coverage near the convex-hull boundary versus the interior, with a reference line at the nominal coverage level.
 }

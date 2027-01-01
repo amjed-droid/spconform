@@ -12,5 +12,5 @@
 \item{...}{Further arguments (unused).}
 }
 \description{
-Summary Method for Fitted Spatial Conformal Models
+Displays fitting and calibration sizes, predictor method, a summary of calibration nonconformity scores, bandwidth and default target coverage.
 }

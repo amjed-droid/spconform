@@ -11,9 +11,9 @@ and spatio-temporally dependent data using localized conformal calibration,
 fast k-NN proximity calculations, and comprehensive spatial diagnostics.
 }
 \references{
-Mao, H., Martin, R., and Reich, B. J. (2024). Valid Conformal Prediction
-for Dependent Data. \emph{Journal of the American Statistical Association},
-119(546), 1269--1281. \doi{10.1080/01621459.2022.2147531}.
+Mao, H., Martin, R., and Reich, B. J. (2024). Valid Model-Free Spatial
+Prediction. \emph{Journal of the American Statistical Association},
+119(546), 904--914. \doi{10.1080/01621459.2022.2147531}.
 
 Winkler, R. L. (1972). A Decision-Theoretic Approach to Interval Estimation.
 \emph{Journal of the American Statistical Association}, 67(337), 187--191.
@@ -35,11 +35,6 @@ Useful links:
 }
 \author{
 \strong{Maintainer}: Ahmed Sattar Jabbar \email{ahmed.state.me@gmail.com} (\href{https://orcid.org/0009-0006-4614-735X}{ORCID})
-
-Authors:
-\itemize{
-  \item Ahmed Sattar Jabbar \email{ahmed.state.me@gmail.com} (\href{https://orcid.org/0009-0006-4614-735X}{ORCID})
-}
 
 }
 \keyword{internal}

@@ -7,32 +7,47 @@
 coverage_report(object, y_true, na.rm = TRUE)
 }
 \arguments{
-\item{object}{An object of class \code{"spconform"}.}
+\item{object}{An object of class \code{"spconform"} with numeric
+\code{pred}, \code{lower} and \code{upper} of equal length.
+Classification, count and multivariate conformal objects are not
+supported: this package has no constructors for them, and passing
+such an object is an error rather than a silently different audit.}
 
 \item{y_true}{Numeric vector of true observed values at the prediction
-locations, same length/order as \code{object$pred}.}
+locations, same length/order as \code{object$pred}. Evaluate on
+held-out points, not on data used to fit or calibrate the intervals.}
 
-\item{na.rm}{Logical; if \code{TRUE}, missing values in \code{y_true} are
-removed before computing evaluation metrics. Defaults to \code{TRUE}.}
+\item{na.rm}{Logical; if \code{TRUE} (default), rows with missing or
+non-finite \code{y_true}/bounds are excluded from every metric
+(one shared complete-case denominator) and counted in
+\code{n_missing}. If \code{FALSE} and any such row exists, the
+metrics are \code{NA}.}
 }
 \value{
-A named list with:
-  \item{coverage}{Proportion of observations falling within \code{[lower, upper]}}.
-  \item{mean_width}{Average prediction interval width}.
-  \item{winkler_score}{Mean Winkler interval score across evaluation points}.
+An object of class \code{"spconform_coverage_report"} with:
+  \item{coverage}{Proportion of evaluated observations in \code{[lower, upper]}.}
+  \item{coverage_p_value}{Binomial p-value against the nominal
+    level. Assumes independent evaluation points; spatial dependence
+    makes it optimistic (anti-conservative).}
+  \item{coverage_conf_int}{95\% binomial confidence interval for coverage.}
+  \item{mean_width}{Average interval width over the same evaluated rows.}
+  \item{winkler_score}{Mean Winkler interval score over the same rows.}
+  \item{n}{Number of evaluated (complete-case) rows.}
+  \item{n_total}{Total rows supplied.}
+  \item{n_missing}{Rows excluded as missing/non-finite.}
 }
 \description{
-Evaluates empirical coverage, average prediction interval width,
-and the strictly proper Winkler interval score for an \code{"spconform"} object.
+Evaluates empirical coverage, average prediction interval width, and
+the Winkler interval score (a proper interval score) for a continuous
+\code{"spconform"} object on held-out evaluation points.
 }
 \examples{
 set.seed(1)
-n <- 20
-adj <- matrix(0, n, n)
-for (i in 1:(n - 1)) { adj[i, i + 1] <- 1; adj[i + 1, i] <- 1 }
-y <- cumsum(rnorm(n))
-out <- scp_areal(y, adjacency = adj, alpha = 0.2)
-coverage_report(out, y)
+s <- cbind(runif(80), runif(80))
+y <- sin(3 * s[, 1]) + rnorm(80, sd = 0.2)
+out <- scp_geostatistical(s[1:60, ], y[1:60], s[61:80, ],
+                          alpha = 0.1, seed = 1)
+coverage_report(out, y[61:80])
 
 }
 \references{

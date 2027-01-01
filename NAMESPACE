@@ -21,33 +21,31 @@ S3method(summary,spconform)
 S3method(summary,spconform_fit)
 export(areal_neighbor_weights)
 export(boundary_diagnostics)
+export(conformal_quantile)
 export(coverage_report)
 export(diagnose)
 export(scp_areal)
 export(scp_fit)
 export(scp_geostatistical)
+export(select_bandwidth)
 export(sp_adjacency)
 export(sp_predictor)
 export(spatial_kernel_weights)
 export(spatial_moran)
 export(strata_diagnostics)
 importFrom(grDevices,chull)
-importFrom(graphics,
-  abline,
-  barplot,
-  layout,
-  legend,
-  par,
-  points,
-  segments,
-  text
-)
-importFrom(stats,
-  dist,
-  median,
-  pnorm,
-  qqline,
-  qqnorm,
-  quantile,
-  sd
-)
+importFrom(graphics,abline)
+importFrom(graphics,barplot)
+importFrom(graphics,layout)
+importFrom(graphics,legend)
+importFrom(graphics,par)
+importFrom(graphics,points)
+importFrom(graphics,segments)
+importFrom(graphics,text)
+importFrom(stats,dist)
+importFrom(stats,median)
+importFrom(stats,pnorm)
+importFrom(stats,qqline)
+importFrom(stats,qqnorm)
+importFrom(stats,quantile)
+importFrom(stats,sd)

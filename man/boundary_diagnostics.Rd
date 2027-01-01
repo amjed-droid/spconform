@@ -4,22 +4,39 @@
 \alias{boundary_diagnostics}
 \title{Domain Boundary Proximity Diagnostics for Conformal Prediction}
 \usage{
-boundary_diagnostics(object, y_true, s_test)
+boundary_diagnostics(object, y_true, s_test, threshold = NULL)
 }
 \arguments{
 \item{object}{An object of class \code{"spconform"}.}
 
-\item{y_true}{Numeric vector of true observed responses.}
+\item{y_true}{Numeric vector of true observed responses, same length as
+\code{object$pred}.}
 
-\item{s_test}{Numeric matrix of spatial coordinates (\eqn{m \times 2}).}
+\item{s_test}{Numeric matrix of spatial coordinates (\eqn{m \times 2});
+the first two columns are used.}
+
+\item{threshold}{Optional non-negative distance defining "near" the
+boundary. Default \code{NULL} uses 10\% of the convex-hull diameter,
+so "near" means within that distance of a hull edge, not merely in
+the closer half of the points.}
 }
 \value{
 An S3 object of class \code{"spconform_boundary"} comparing empirical coverage,
-  interval width, and Winkler scores across edge and interior subdomains.
+  interval width, and Winkler scores across edge and interior subdomains,
+  including \code{dist_to_boundary}, \code{threshold},
+  \code{hull_diameter}, \code{n_total} and \code{n_missing}.
 }
 \description{
 Evaluates whether prediction intervals degrade near the convex-hull boundary
 of the spatial prediction domain versus interior locations.
+}
+\details{
+Distance to the boundary is the distance to the nearest convex-hull
+\emph{edge} (line segment), not to the nearest hull vertex. Coverage,
+width and Winkler use complete cases only (finite \code{y_true} and
+bounds) with one shared denominator per group; excluded rows are
+counted in \code{n_missing}. The Fisher p-value assumes independent
+evaluation points and is anti-conservative under spatial dependence.
 }
 \examples{
 set.seed(42)

@@ -12,6 +12,8 @@
 
 `spconform` provides distribution-free prediction intervals with finite-sample coverage properties for spatial and spatio-temporal data. It relaxes the exchangeability assumption of standard conformal prediction by using spatial-distance and graph-neighbourhood kernel weights, offering a unified framework for both **geostatistical (point-referenced)** and **areal (lattice)** data structures.
 
+`spconform` is listed in the [CRAN Task View: Analysis of Spatial Data](https://cran.r-project.org/view=Spatial) under *Machine learning of spatial data*.
+
 ---
 
 ## Why spconform?
@@ -29,7 +31,7 @@ Standard conformal prediction assumes exchangeable data — an assumption routin
 
 `spconform` is, to our knowledge, the first R package to offer conformal prediction spanning both major spatial data structures with optional spatio-temporal extension.
 
-> **Status:** `spconform` v0.1.3 is prepared and fully validated for CRAN. It passes strict `R CMD check --as-cran` with 0 errors, 0 warnings, and 0 notes across Windows, macOS, and Linux (R-devel & R-release). A permanent, citable snapshot is archived on Zenodo (DOI above).
+> **Status:** `spconform` v0.2.0 is on CRAN and listed in the CRAN Task View: Analysis of Spatial Data. A permanent, citable snapshot is archived on Zenodo (DOI above).
 
 ---
 
@@ -43,9 +45,11 @@ install.packages("spconform")
 remotes::install_github("amjed-droid/spconform")
 ```
 
-**Dependencies**: The package imports only `stats` (base R). Suggested
-packages (`sp`, `knitr`, `rmarkdown`) are used to build and run the
-vignettes and extended examples, and are not required for core package functionality.
+**Dependencies**: The package imports only base R packages (`stats`,
+`graphics`, `grDevices`, `parallel`). Suggested packages (`sf`, `sp`,
+`spdep`, `mgcv`, `knitr`, `rmarkdown`) enable spatial-object input,
+GAM predictors, and the vignettes, and are not required for core
+package functionality.
 
 ---
 
@@ -58,7 +62,7 @@ library(spconform)
 library(sp)
 
 data(meuse)
-# In v0.1.3: Natively accepts sf, sp, data.frame (coords = c("x", "y")), or raw matrices
+# In v0.2.0: Natively accepts sf, sp, data.frame (coords = c("x", "y")), or raw matrices
 y <- log(meuse$zinc)
 
 # Any user-supplied point predictor
@@ -103,7 +107,8 @@ residuals(out, y_true = y[-idx], type = "abs")
 
 ```r
 # Generate a comprehensive 4-panel diagnostic plot
-diag <- diagnose(out, y_true = y[-idx], s_test = s[-idx])
+diag <- diagnose(out, y_true = y[-idx],
+                 s_test = as.matrix(meuse[-idx, c("x", "y")]))
 plot(diag) # S3 plot method for visual inspection
 
 # View S3 printed summary including Moran's I
@@ -141,7 +146,7 @@ cell_coords <- unique(meuse[, c("cell_id", "cell_x", "cell_y")])
 agg <- merge(agg, cell_coords, by = "cell_id")
 agg <- agg[order(agg$cell_id), ]
 
-# In v0.1.3: Easily construct adjacency without manual loops:
+# In v0.2.0: Easily construct adjacency without manual loops:
 # - Directly from sf polygons: scp_areal(y = "val", data = my_sf_polygons)
 # - Using sp_adjacency(): adj <- sp_adjacency(my_sf_polygons, contiguity = "queen")
 # - From spdep neighbor list: scp_areal(y, adjacency = nb)
@@ -209,6 +214,35 @@ coverage_report(out_st, y[-train_idx])
 #> [1] 41.7
 ```
 
+### 5. From an `sf` object to diagnostics
+
+```r
+library(sf)
+
+# Any sf point layer works directly; here the Meuse data as sf
+meuse_sf <- st_as_sf(meuse, coords = c("x", "y"))
+meuse_sf$y <- log(meuse$zinc)
+
+set.seed(123)
+idx <- sample(nrow(meuse_sf), floor(0.7 * nrow(meuse_sf)))
+
+out_sf <- scp_geostatistical(meuse_sf[idx, ], meuse_sf$y[idx],
+                             meuse_sf[-idx, ], pred_fun, alpha = 0.1)
+
+coverage_report(out_sf, meuse_sf$y[-idx])
+diag_sf <- diagnose(out_sf, y_true = meuse_sf$y[-idx],
+                    s_test = st_coordinates(meuse_sf[-idx, ]),
+                    plot = FALSE)
+print(diag_sf)
+```
+
+Watching the Winkler score and conditional coverage across strata over
+time is also a practical regime-shift screen: a sustained rise in
+Winkler score with falling coverage in one region signals that the
+underlying process has moved away from the calibration regime, even
+when marginal coverage still looks acceptable. Treat it as a
+descriptive screen, not a formal change-point test.
+
 ## Quality Assurance
 
 `spconform` has been rigorously tested across all major platforms to ensure 
@@ -229,9 +263,9 @@ on all tested platforms. Continuous integration is monitored via GitHub Actions.
 
 - **Model-agnostic**: Works with any user-supplied point predictor (kriging, GAM, random forest, linear model, ...).
 - **Finite-sample coverage**: Maintains coverage close to nominal level regardless of predictor misspecification (under local exchangeability).
-- **Lightweight**: Imports only `stats`; no heavy spatial-modelling dependencies.
+- **Lightweight**: Imports only base R packages; no heavy spatial-modelling dependencies.
 - **Idiomatic R Design**: Seamless integration with the R ecosystem via full support for standard S3 generics (`predict`, `residuals`, `plot`, `print`, `summary`, `as.data.frame`).
-- **Advanced Diagnostics**: Built-in 4-panel visual diagnostics including evaluation of spatial fairness and Moran's $I$ test for residual spatial autocorrelation.
+- **Advanced Diagnostics**: Built-in 4-panel visual diagnostics including evaluation of conditional coverage across spatial strata and Moran's $I$ test for residual spatial autocorrelation.
 
 ---
 

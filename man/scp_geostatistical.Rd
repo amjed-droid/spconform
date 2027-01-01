@@ -22,7 +22,12 @@ scp_geostatistical(
   parallel = FALSE,
   n_cores = NULL,
   batch_size = 2000,
-  seed = NULL
+  seed = NULL,
+  weighting = c("local", "exact"),
+  calibration = c("split", "cv+", "jackknife+"),
+  nfolds = 5,
+  scale_coords = FALSE,
+  coord_weights = NULL
 )
 }
 \arguments{
@@ -46,8 +51,11 @@ is \code{NULL}: \code{"trend"} (default; 2nd-degree spatial polynomial surface),
 \code{"idw"} (Inverse Distance Weighting), \code{"gam"} (Thin Plate Splines), or
 \code{"mean"} (global mean). See \code{\link{sp_predictor}}.}
 
-\item{coords}{Optional character vector of length 2 giving coordinate column
-names when \code{s_train} is a \code{data.frame} (e.g. \code{c("x", "y")}).}
+\item{coords}{Optional character vector of at least 2 distinct
+coordinate column names when \code{s_train} is a \code{data.frame}
+(e.g. \code{c("x", "y")}). Required when the data frame has no
+recognised coordinate column names; all columns are never used
+silently (that could include the response).}
 
 \item{alpha}{Miscoverage level; prediction intervals target
 \eqn{1 - \alpha} coverage. Default 0.1 (90 percent intervals).}
@@ -58,8 +66,16 @@ remainder is used as the calibration set for conformal scores. Default 0.5.}
 \item{bandwidth}{Optional spatial kernel bandwidth passed to
 \code{\link{spatial_kernel_weights}}; if \code{NULL}, chosen automatically.}
 
-\item{auto_anisotropy}{Logical; if \code{TRUE}, tests for directional geometric
-anisotropy and applies affine coordinate rotation and scaling (default \code{FALSE}).}
+\item{auto_anisotropy}{Logical; if \code{TRUE}, screens for
+directional geometric anisotropy and applies affine coordinate
+rotation and scaling (default \code{FALSE}). The transform is
+estimated from the fitting partition only (in-sample residuals
+there), never from calibration scores, so the calibration set is
+not used to choose its own metric. It is a heuristic screen: the
+directional p-value treats dependent pairs as independent and is
+optimistic. Combining it with \code{weighting = "exact"} downgrades
+to local weighting with a warning, because a data-chosen metric
+does not satisfy weighted exchangeability.}
 
 \item{t_train, temporal_bandwidth}{Optional time indices (and temporal
 bandwidth) for spatio-temporal weighting; see \code{\link{spatial_kernel_weights}}.}
@@ -78,6 +94,44 @@ Defaults to \code{max(1, parallel::detectCores() - 1)}.}
 \item{batch_size}{Integer; batch size for block distance computation (default 2000).}
 
 \item{seed}{Optional integer seed for the train/calibration split, for reproducibility.}
+
+\item{weighting}{Either \code{"local"} (default) or \code{"exact"}; see
+\code{\link{conformal_quantile}}.}
+
+\item{calibration}{Calibration strategy: \code{"split"} (default),
+\code{"cv+"} (K-fold CV+, recommended for small samples and short
+sliding windows), or \code{"jackknife+"} (leave-one-out CV+).
+CV+/jackknife+ use every observation for both fitting and
+calibration, avoiding the instability of a tiny calibration set.
+CV+ folds are deterministic spatial blocks (recursive median
+splits of the coordinates, plus standardised time when
+\code{t_train} is supplied), not random folds, so neighbouring
+points are not split across fitting and calibration; this reduces
+the optimistic residuals random folds give under spatial
+dependence, at the cost of harder (more extrapolative) folds.
+Jackknife+ remains leave-one-out and therefore still leaks
+spatial neighbours into fitting; treat its intervals as
+optimistic under strong spatial dependence. The locally weighted
+CV+/jackknife+ combination is heuristic and does not inherit the
+distribution-free guarantee of plain CV+.}
+
+\item{nfolds}{Number of folds for \code{calibration = "cv+"}
+(default 5). Ignored (not even validated) for split and
+jackknife+. Values above \code{n} are capped at \code{n} with a
+warning.}
+
+\item{scale_coords}{Logical; if \code{TRUE}, standardise each coordinate column using the means/standard deviations of the fitting partition only for split calibration (all supplied training coordinates for CV+/jackknife+; query locations are never used) before
+computing distances and weights. This is an unsupervised
+(coordinates-only) use of the calibration locations. Recommended when
+coordinates mix units or scales (e.g. kilometres horizontally
+and metres vertically, or space with time/elevation). Default
+\code{FALSE} for backward compatibility. When \code{TRUE},
+\code{bandwidth} is interpreted in standardised units.}
+
+\item{coord_weights}{Optional positive numeric vector, one weight
+per coordinate column, multiplying the (possibly standardised)
+coordinates before distance computation. Larger values make that
+dimension matter more in the local weights.}
 }
 \value{
 An object of class \code{"spconform"} (or \code{"spconform_fit"} if \code{s0 = NULL}).

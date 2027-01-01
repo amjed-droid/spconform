@@ -9,8 +9,9 @@
 \arguments{
 \item{x}{An object of class \code{"spconform_strata"}.}
 
-\item{...}{Further graphical arguments.}
+\item{...}{Further graphical arguments; \code{ylim}, \code{col},
+\code{main} and \code{ylab} override the defaults.}
 }
 \description{
-Plot Method for spconform_strata Objects
+Bar plot of empirical coverage by spatial stratum, with a reference line at the nominal coverage level; strata with few evaluated points should be read cautiously.
 }

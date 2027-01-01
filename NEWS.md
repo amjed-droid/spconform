@@ -1,4 +1,46 @@
-# spconform 0.1.3
+# spconform 0.2.1
+
+* Correctness fixes from a full code review:
+  - `scp_areal()` calibration scores are now double leave-out: the score
+    for unit `j` used for target `i` comes from a model excluding both
+    `i` and `j`, so the target response no longer leaks into its own
+    calibration quantile. `weighting = "exact"` is now rejected in the
+    areal path, because graph-hop weights are not likelihood ratios.
+  - `auto_anisotropy` is estimated from the training part only, not from
+    calibration residuals, and is downgraded to local weighting with a
+    warning when combined with `weighting = "exact"`.
+  - CV+ folds are now deterministic spatial blocks instead of random
+    folds; jackknife+ neighbour leakage is documented explicitly.
+  - `diagnose()` reports true nonconformity scores `|y - pred|`;
+    interval half-widths are reported separately under their own name.
+  - `boundary_diagnostics()` measures distance to convex-hull edges,
+    not vertices, with a threshold of 10% of the hull diameter.
+  - Removed the dead classification/count/multivariate branches of
+    `coverage_report()` and their unproven "strictly proper" claims;
+    the package has no constructors for those types.
+  - A data frame without recognised coordinate names no longer falls
+    back to using every column (including the response) as coordinates;
+    `coords` is now required in that case.
+  - `select_bandwidth()` is reproducible by default (fixed internal
+    seed, identical folds across candidates), uses a scale-free
+    selection criterion, and warns when the chosen bandwidth is at the
+    edge of the candidate grid.
+  - `sp_predictor()`: trend and GAM use all coordinate dimensions,
+    `...` is passed to `mgcv::gam` (and rejected for other methods),
+    GAM fallback to trend is announced, and IDW is numerically stable.
+  - Unified missing-value policy in diagnostics: coverage, width and
+    Winkler share the same evaluated rows; missing values are counted,
+    never scored as failures. Diagnostic p-values now all carry the
+    spatial-dependence caveat. `spatial_moran()` reports
+    non-computable cases as such instead of a pass.
+  - Stricter input validation throughout: non-finite values, factor
+    responses, invalid `degree`/`p`/`seed`/`n_cores`, and ambiguous
+    areal inputs are rejected with clear messages. Adjacency matrices
+    are symmetrised with a warning, as documented.
+  - `predict()` on an `spconform` object defaults to
+    `interval = "none"` with and without `newdata`.
+
+# spconform 0.2.0
 
 * Direct Ingestion of Modern R Spatial Objects (`sf` & `sp`):
   - Direct `sf` object support: Core functions (`scp_geostatistical()`, `scp_areal()`, and `diagnose()`) now directly accept Simple Feature (`sf`) objects (points, polygons, and multipolygons) without requiring users to manually extract coordinate matrices via `as.matrix()` or centroids.
@@ -7,13 +49,13 @@
   - Automatic response column resolution when passed as a character column name string directly from the spatial data frame.
   - Built-in Coordinate Reference System (CRS) consistency checking (`check_crs_match()`) emitting actionable warnings on projection mismatches.
 
-* Native Graph Adjacency from `spdep` (`nb` / `listw`) & Automated Contiguity:
-  - Zero-effort neighborhood graphs: `scp_areal()` directly accepts neighbor lists (`nb` class) and spatial weights (`listw` class) from the `spdep` package without requiring users to manually build adjacency matrices.
+* Graph Adjacency from `spdep` (`nb` / `listw`) & Automated Contiguity:
+  - Neighborhood graphs: `scp_areal()` directly accepts neighbor lists (`nb` class) and spatial weights (`listw` class) from the `spdep` package without requiring users to manually build adjacency matrices.
   - Direct `sf` polygon contiguity: `scp_areal()` can directly ingest `sf` polygon datasets via `data` or as the primary argument (e.g. `scp_areal(nc, response = "SID74")`), automatically deriving the spatial adjacency structure without nested loops.
   - New user-facing constructor `sp_adjacency()`: allows one-line creation of Queen and Rook binary contiguity matrices from `sf` polygons, `spdep::nb`, or `spdep::listw` objects.
 
-* Built-in Spatial Predictors & Zero-Configuration Execution:
-  - Eliminated mandatory `pred_fun`: `scp_geostatistical()` no longer requires users to manually write custom prediction functions; `pred_fun` now defaults to `NULL`, running an automated spatial polynomial trend surface out-of-the-box (`method = "trend"`).
+* Built-in Spatial Predictors:
+  - Optional `pred_fun`: `scp_geostatistical()` no longer requires a custom prediction function; `pred_fun` now defaults to `NULL`, running an automated spatial polynomial trend surface (`method = "trend"`).
   - New user-facing constructor `sp_predictor()`: constructs standardized spatial point predictors with one-word method selection:
     * `"trend"`: 2nd-degree spatial polynomial trend surface with rank-deficiency handling.
     * `"idw"`: Inverse Distance Weighting interpolation with exact matching at observed points.
@@ -27,12 +69,17 @@
   - Seamless backward compatibility: calling `scp_geostatistical(s_train, y_train, s0 = NULL)` automatically returns a fitted `spconform_fit` model.
   - Dedicated S3 methods: added informative `print.spconform_fit()`, `summary.spconform_fit()`, and `print.spconform_prediction()` methods.
 
-* High-Performance Vectorized Block Distances & Parallel Processing Engine:
-  - Vectorized distance matrix acceleration: replaced point-by-point `for` loop kernel weighting with fast BLAS matrix distance expansion ($\|s_0 - s\|^2 = \|s_0\|^2 + \|s\|^2 - 2 s_0 s^T$), delivering massive speedups for query points.
-  - One-time residual pre-sorting: calibration scores $r_i$ are pre-sorted once upfront ($O(1)$) instead of re-sorting $m$ times in the query loop.
+* Vectorized Block Distances & Parallel Processing:
+  - Vectorized distance matrix computation: replaced point-by-point `for` loop kernel weighting with BLAS matrix distance expansion ($\|s_0 - s\|^2 = \|s_0\|^2 + \|s\|^2 - 2 s_0 s^T$).
+  - Single-pass residual sorting: calibration scores $r_i$ are sorted once instead of being re-sorted for each query.
   - Memory-bounded batch chunking: introduced `batch_size = 2000` (user-configurable) to maintain a lean, constant memory footprint even on massive spatial grids ($50,000+$ locations).
   - Native multi-core parallel processing: added `parallel = TRUE` and `n_cores` parameters in `predict.spconform_fit()` and `scp_geostatistical()` to automatically distribute spatial query batches across CPU cores with defensive socket fallbacks.
 
+
+* Bug Fixes & Statistical Enhancements:
+  - `spatial_moran()` now uses the Cliff and Ord (1981) randomisation variance for Moran's I; previous versions used a simplified variance that could overstate significance.
+
+# spconform 0.1.2
 
 * Bug Fixes & Robustness:
   - Resolved single-query coordinate vector bug in `scp_geostatistical()`: 1D coordinate vectors passed as `s0` are now properly coerced to a 1-row coordinate matrix matching training dimensions.

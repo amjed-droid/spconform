@@ -13,85 +13,97 @@ scp_areal(
   decay = 1,
   data = NULL,
   response = NULL,
-  contiguity = c("queen", "rook")
+  contiguity = c("queen", "rook"),
+  weighting = c("local", "exact")
 )
 }
 \arguments{
-\item{y}{Numeric vector of observed responses, one per areal unit.}
+\item{y}{Numeric vector of observed responses, one per areal unit; a
+single character string naming a column of \code{data}; or an
+\code{sf}/data-frame object when \code{response} is specified.
+Supplying both a numeric \code{y} and \code{response} is an error
+(ambiguous input is never silently resolved).}
 
-\item{X}{Optional numeric design matrix of covariates (one row per areal
-unit); passed to \code{pred_fun} if supplied. May be \code{NULL} for
-purely spatial (neighbourhood-based) prediction.}
+\item{X}{Optional numeric design matrix or data frame of covariates
+(one row per areal unit, all columns numeric and finite). With
+\code{pred_fun = NULL} it is used by an OLS trend plus the
+unweighted mean of direct neighbours' residuals. This is
+\emph{not} kriging: no covariance model or variogram is fitted.}
 
-\item{adjacency}{Square adjacency (contiguity) matrix describing the
-neighbourhood structure among the \code{length(y)} areal units.
-Non-zero entries are treated as neighbours (coerced to binary).}
+\item{adjacency}{Optional adjacency representation: an \code{sf}
+polygon data frame, an \code{spdep} \code{"nb"} neighbor list, a
+\code{"listw"} spatial weights object, or a square adjacency matrix.
+If \code{NULL}, constructed from \code{data} or from \code{y} when
+\code{y} is an \code{sf} object. Row \eqn{i} defines the neighbours
+of unit \eqn{i}; a non-symmetric adjacency is used as supplied,
+with a warning. Only the presence of an edge is used, not its weight.}
 
-\item{pred_fun}{A function with signature \code{function(y_train, X_train,
-idx_train, idx_target, adjacency)} returning a single numeric point
-prediction for the areal unit indexed by \code{idx_target}, fitted
-using the training units \code{idx_train}. If \code{NULL} (default), a
-simple neighbourhood-mean predictor is used (the mean of \code{y_train}
-over the target's graph neighbours, falling back to the global training
-mean if the target has no observed neighbours).}
+\item{pred_fun}{Optional prediction function with signature
+\code{function(y_train, X_train, idx_train, idx_target, adjacency)}
+returning a single finite numeric prediction. It is called
+\eqn{n} times for the leave-one-out centres and up to
+\eqn{n(n-1)} times for the double-leave-out calibration scores
+(the default neighbourhood-mean predictor uses a closed form and
+avoids the quadratic number of calls). If \code{NULL} (default),
+the neighbourhood mean is used, or OLS trend plus neighbour
+residual mean when \code{X} is supplied.}
 
-\item{alpha}{Miscoverage level; intervals target \eqn{1-\alpha} coverage.
-Default 0.1.}
+\item{alpha}{Miscoverage level; intervals target \eqn{1-\alpha}
+coverage. Default 0.1.}
 
-\item{decay}{Decay rate for neighbourhood weights; see
-\code{\link{areal_neighbor_weights}}.}
+\item{decay}{Decay rate for neighbourhood weights
+\eqn{\exp(-\mathrm{decay} \times \mathrm{hops})}. Very large
+values effectively use only the nearest hop and warn.}
 
-\item{data}{Optional spatial data frame (e.g. \code{sf} polygon object) from which
-adjacency and response values can be extracted automatically.}
+\item{data}{Optional spatial data frame (e.g. \code{sf} polygons)
+from which adjacency and/or the response column are taken.}
 
-\item{response}{Optional character string giving the response column name in
-\code{data} or \code{y}.}
+\item{response}{Optional single character string naming the response
+column in \code{data} (or in \code{y} when \code{y} is a data
+frame / \code{sf} object).}
 
-\item{contiguity}{Contiguity criterion when constructing adjacency from polygons:
-\code{"queen"} (default) or \code{"rook"}.}
+\item{contiguity}{Contiguity criterion when constructing adjacency
+from polygons: \code{"queen"} (default) or \code{"rook"}. Supplying
+it when adjacency comes from a matrix/\code{nb}/\code{listw} warns
+that it is ignored.}
+
+\item{weighting}{Only \code{"local"} is supported. \code{"exact"} is
+rejected with an error: graph-hop weights are not the likelihood
+ratios required for exact weighted exchangeability (breaking
+change in 0.2.1; earlier versions accepted it and overstated the
+guarantee).}
 }
 \value{
-An object of class \code{"spconform"} (areal variant) with the
-  same structure as \code{\link{scp_geostatistical}}, using unit indices
-  in place of coordinates.
+An object of class \code{"spconform"} (areal variant) with
+  components \code{pred}, \code{lower}, \code{upper}, \code{qhat}
+  (per-unit calibration quantile), \code{resid_abs} (leave-one-out
+  absolute residuals; note the calibration scores actually used are
+  the double-leave-out scores described above), \code{alpha},
+  \code{decay}, \code{weighting}, \code{s0} (unit indices),
+  \code{type} and \code{call}.
 }
 \description{
-Constructs distribution-free prediction intervals for areal units (e.g.
-counties, census tracts, grid cells) using a leave-one-unit-out
-conformal procedure in which nonconformity scores are weighted by graph
-(neighbourhood) distance to the held-out unit, via its adjacency
-structure.
+Constructs prediction intervals for areal units (e.g. counties, census
+tracts, grid cells) with a leave-one-unit-out centre and
+neighbourhood-weighted calibration scores. For target unit \eqn{i}, the
+calibration score of unit \eqn{j \ne i} comes from a model fitted
+\emph{excluding both \eqn{i} and \eqn{j}} (double leave-out), so the
+target response \eqn{y_i} never enters its own calibration quantile.
+Scores are weighted by graph (hop) distance to \eqn{i} through the
+adjacency structure. This is a localised, approximate procedure: the
+graph-distance weights are proximity weights, not likelihood ratios,
+so no exact weighted-exchangeability guarantee is claimed.
 }
 \details{
-Uses a full leave-one-out (jackknife-style) conformal scheme:
-  for each areal unit \eqn{i}, a model is fit on all other units and used
-  to predict unit \eqn{i}; the resulting nonconformity scores across all
-  units are combined into a graph-distance-weighted quantile specific to
-  each target unit, so that the calibration set is dominated by
-  spatially/graph-proximate units rather than treating all units as
-  exchangeable.
-
-  If the effective neighbourhood weight for a target unit is
-  vanishingly small (e.g., an isolated unit with no neighbours), the
-  procedure falls back to an unweighted quantile over all other units
-  and issues a warning.
+Supports simple feature (\code{sf}) polygons, \code{spdep} neighbor
+graphs (\code{nb}/\code{listw}), or raw adjacency matrices.
 }
 \examples{
 set.seed(1)
-n <- 25
+n <- 15
 adj <- matrix(0, n, n)
 for (i in 1:(n - 1)) { adj[i, i + 1] <- 1; adj[i + 1, i] <- 1 }
 y <- cumsum(rnorm(n)) + rnorm(n, sd = 0.2)
-
 out <- scp_areal(y, adjacency = adj, alpha = 0.2)
 print(out)
-
-}
-\references{
-Mao, H., Martin, R., and Reich, B. J. (2024). Valid Conformal Prediction
-for Dependent Data. \emph{Journal of the American Statistical Association},
-119(546), 1269--1281. \doi{10.1080/01621459.2022.2147531}.
-
-Susmann, H. P. (2024). Adaptive Conformal Prediction for Spatial Data.
-\emph{Computo}, \doi{10.57750/edan-5f53}.
 }

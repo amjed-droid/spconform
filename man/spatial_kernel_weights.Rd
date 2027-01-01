@@ -22,7 +22,11 @@ reference (calibration) set.}
 
 \item{bandwidth}{Positive numeric bandwidth of the Gaussian kernel. If
 \code{NULL} (default), the bandwidth is chosen automatically as the
-median pairwise distance among \code{s} (Silverman-type rule).}
+median pairwise distance among \code{s}. This is a deliberately
+wide, scale-only default (not a Silverman rule and not
+coverage-optimal); with more than 1000 reference points it is
+computed from a deterministic evenly spaced subsample of 1000 rows
+so memory stays bounded. See \code{\link{select_bandwidth}}.}
 
 \item{t0}{Optional numeric scalar: time index of the target observation,
 for spatio-temporal weighting. If supplied, \code{t} must be supplied too.}
@@ -62,7 +66,7 @@ round(w, 3)
 
 }
 \references{
-Mao, H., Martin, R., and Reich, B. J. (2024). Valid Conformal Prediction
-for Dependent Data. \emph{Journal of the American Statistical Association},
-119(546), 1269--1281. \doi{10.1080/01621459.2022.2147531}.
+Mao, H., Martin, R., and Reich, B. J. (2024). Valid Model-Free
+Spatial Prediction. \emph{Journal of the American Statistical
+Association}. \doi{10.1080/01621459.2022.2147531}.
 }
