@@ -31,7 +31,7 @@ Standard conformal prediction assumes exchangeable data — an assumption routin
 
 `spconform` is, to our knowledge, the first R package to offer conformal prediction spanning both major spatial data structures with optional spatio-temporal extension.
 
-> **Status:** `spconform` v0.2.0 is on CRAN and listed in the CRAN Task View: Analysis of Spatial Data. A permanent, citable snapshot is archived on Zenodo (DOI above).
+> **Status:** `spconform` is on CRAN and listed in the CRAN Task View: Analysis of Spatial Data. A permanent, citable snapshot is archived on Zenodo (DOI above).
 
 ---
 
