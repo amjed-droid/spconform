@@ -51,11 +51,9 @@ CRAN.
 prediction spanning both major spatial data structures with optional
 spatio-temporal extension.
 
-> **Status:** `spconform` v0.2.0 is on CRAN. Version 0.2.1 is in
-> preparation: it adds CV+/jackknife+ calibration, coordinate scaling,
-> spatial-block bandwidth selection, and a round of correctness fixes
-> from a full code review (see NEWS.md). A permanent, citable snapshot
-> is archived on Zenodo (DOI above).
+> **Status:** `spconform` v0.2.0 is on CRAN and listed in the CRAN Task
+> View: Analysis of Spatial Data. A permanent, citable snapshot is
+> archived on Zenodo (DOI above).
 
 ------------------------------------------------------------------------
 
