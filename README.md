@@ -276,7 +276,7 @@ If you use `spconform` in your research, please cite the official CRAN package:
 > Jabbar, A. S. (2026). *spconform: Conformal Prediction for Spatially and Spatio-Temporally Dependent Data*. 
 > Comprehensive R Archive Network (CRAN). https://doi.org/10.32614/CRAN.package.spconform
 
-A permanent software release snapshot is also archived on Zenodo (DOI: [10.5281/zenodo.21862024](https://doi.org/10.5281/zenodo.21862024)).
+A permanent software release snapshot is also archived on Zenodo (DOI: [10.5281/zenodo.25884141](https://doi.org/10.5281/zenodo.25884141)).
 
 ```r
 citation("spconform")
