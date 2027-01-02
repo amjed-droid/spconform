@@ -13,7 +13,7 @@ home:
   sidebar:
     structure: [links, license, community, citation, authors, dev]
   links:
-    - text: CRAN (v0.2.0)
+    - text: CRAN
       href: https://CRAN.R-project.org/package=spconform
     - text: Report a bug
       href: https://github.com/amjed-droid/spconform/issues
@@ -52,6 +52,8 @@ reference:
       - scp_areal
       - sp_predictor
       - sp_adjacency
+      - conformal_quantile
+      - select_bandwidth
 
   - title: "Spatial Diagnostics"
     desc: "Multi-panel diagnostic tools, spatial strata auditing, and coverage evaluation"
@@ -83,5 +85,6 @@ footer:
       Developed by **Ahmed Sattar Jabbar** · 
       <a href="https://doi.org/10.32614/CRAN.package.spconform">CRAN DOI</a> · 
       <a href="https://doi.org/10.5281/zenodo.21862024">Zenodo</a>
-
+
+
 
