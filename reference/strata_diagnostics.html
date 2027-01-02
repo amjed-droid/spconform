@@ -9,7 +9,7 @@ local empirical coverage, interval widths, and Winkler scores."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">spconform</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -70,13 +70,25 @@ local empirical coverage, interval widths, and Winkler scores.</p>
 
 
 <dt id="arg-n-bins">n_bins<a class="anchor" aria-label="anchor" href="#arg-n-bins"></a></dt>
-<dd><p>Integer; number of spatial bins per coordinate axis (default 4).</p></dd>
+<dd><p>Positive integer; number of equal-width spatial bins per
+coordinate axis (default 4). Equal-width bins can leave strata with
+very few points; strata with fewer than 5 evaluated points trigger a
+warning and their coverage (often 0 or 100%) should not be over-read.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An S3 object of class <code>"spconform_strata"</code> containing a data frame
   of strata evaluations and summary metrics.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Coverage, width and Winkler use complete cases only with one shared
+denominator per stratum (<code>n</code> evaluated of <code>n_total</code>);
+missing rows are counted, never treated as misses. Empty bins are
+dropped and counted in <code>n_empty_bins</code>. The homogeneity p-value
+assumes independent evaluation points and is anti-conservative under
+spatial dependence.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -93,13 +105,15 @@ local empirical coverage, interval widths, and Winkler scores.</p>
 <span class="r-in"><span><span class="va">pfun</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">s_tr</span>, <span class="va">y_tr</span>, <span class="va">s_new</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">y_tr</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">s_new</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="scp_geostatistical.html">scp_geostatistical</a></span><span class="op">(</span><span class="va">s</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">35</span>, <span class="op">]</span>, <span class="va">y</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">35</span><span class="op">]</span>, <span class="va">s</span><span class="op">[</span><span class="fl">36</span><span class="op">:</span><span class="fl">50</span>, <span class="op">]</span>, <span class="va">pfun</span>, alpha <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">s_res</span> <span class="op">&lt;-</span> <span class="fu">strata_diagnostics</span><span class="op">(</span><span class="va">fit</span>, <span class="va">y</span><span class="op">[</span><span class="fl">36</span><span class="op">:</span><span class="fl">50</span><span class="op">]</span>, <span class="va">s</span><span class="op">[</span><span class="fl">36</span><span class="op">:</span><span class="fl">50</span>, <span class="op">]</span>, n_bins <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Strata with fewer than 5 evaluated points (Q1-1, Q1-2, Q2-1); their coverage is unstable.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">s_res</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Conditional Spatial Strata Audit</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> --------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q1-1   : Cov = 100.0% | Mean Width =  1.401 | WIS =  1.401 (n = 4)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q1-2   : Cov = 100.0% | Mean Width =  1.659 | WIS =  1.659 (n = 2)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q2-1   : Cov = 100.0% | Mean Width =  1.142 | WIS =  1.142 (n = 3)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q1-1   : Cov = 100.0% | Mean Width =  1.401 | WIS =  1.401 (n = 4, small stratum)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q1-2   : Cov = 100.0% | Mean Width =  1.659 | WIS =  1.659 (n = 2, small stratum)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q2-1   : Cov = 100.0% | Mean Width =  1.142 | WIS =  1.142 (n = 3, small stratum)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q2-2   : Cov = 100.0% | Mean Width =  1.142 | WIS =  1.142 (n = 6)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Homogeneity test not computed: fewer than 2 non-empty strata or coverage is 0/100% in every stratum.</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

@@ -9,7 +9,7 @@ of the spatial prediction domain versus interior locations."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">spconform</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -50,7 +50,7 @@ of the spatial prediction domain versus interior locations.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">boundary_diagnostics</span><span class="op">(</span><span class="va">object</span>, <span class="va">y_true</span>, <span class="va">s_test</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">boundary_diagnostics</span><span class="op">(</span><span class="va">object</span>, <span class="va">y_true</span>, <span class="va">s_test</span>, threshold <span class="op">=</span> <span class="cn">NULL</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -62,17 +62,37 @@ of the spatial prediction domain versus interior locations.</p>
 
 
 <dt id="arg-y-true">y_true<a class="anchor" aria-label="anchor" href="#arg-y-true"></a></dt>
-<dd><p>Numeric vector of true observed responses.</p></dd>
+<dd><p>Numeric vector of true observed responses, same length as
+<code>object$pred</code>.</p></dd>
 
 
 <dt id="arg-s-test">s_test<a class="anchor" aria-label="anchor" href="#arg-s-test"></a></dt>
-<dd><p>Numeric matrix of spatial coordinates (\(m \times 2\)).</p></dd>
+<dd><p>Numeric matrix of spatial coordinates (\(m \times 2\));
+the first two columns are used.</p></dd>
+
+
+<dt id="arg-threshold">threshold<a class="anchor" aria-label="anchor" href="#arg-threshold"></a></dt>
+<dd><p>Optional non-negative distance defining "near" the
+boundary. Default <code>NULL</code> uses 10% of the convex-hull diameter,
+so "near" means within that distance of a hull edge, not merely in
+the closer half of the points.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An S3 object of class <code>"spconform_boundary"</code> comparing empirical coverage,
-  interval width, and Winkler scores across edge and interior subdomains.</p>
+  interval width, and Winkler scores across edge and interior subdomains,
+  including <code>dist_to_boundary</code>, <code>threshold</code>,
+  <code>hull_diameter</code>, <code>n_total</code> and <code>n_missing</code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Distance to the boundary is the distance to the nearest convex-hull
+<em>edge</em> (line segment), not to the nearest hull vertex. Coverage,
+width and Winkler use complete cases only (finite <code>y_true</code> and
+bounds) with one shared denominator per group; excluded rows are
+counted in <code>n_missing</code>. The Fisher p-value assumes independent
+evaluation points and is anti-conservative under spatial dependence.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
@@ -91,10 +111,12 @@ of the spatial prediction domain versus interior locations.</p>
 <span class="r-in"><span><span class="va">b_res</span> <span class="op">&lt;-</span> <span class="fu">boundary_diagnostics</span><span class="op">(</span><span class="va">fit</span>, <span class="va">y</span><span class="op">[</span><span class="fl">36</span><span class="op">:</span><span class="fl">50</span><span class="op">]</span>, <span class="va">s</span><span class="op">[</span><span class="fl">36</span><span class="op">:</span><span class="fl">50</span>, <span class="op">]</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">b_res</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Domain Boundary Proximity Audit (Convex Hull)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> ---------------------------------------------</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Distance Median Threshold: 0.0000</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Near Boundary (Edge) : n = 8 | Cov = 100.0% | Mean Width =  1.336 | WIS =  1.336</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Far Boundary (Core) : n = 7 | Cov = 100.0% | Mean Width =  1.216 | WIS =  1.216</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> --------------------------------------------</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Near-boundary threshold: 0.1193 (distance to nearest hull edge)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Near Boundary (Edge) : n = 11 | Cov = 100.0% | Mean Width =  1.330 | WIS =  1.330</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Far Boundary (Core)  : n = 4 | Cov = 100.0% | Mean Width =  1.142 | WIS =  1.142</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Boundary vs interior coverage (Fisher exact): p = 1, odds ratio = 0.000</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

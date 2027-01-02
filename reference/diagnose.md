@@ -43,7 +43,8 @@ diagnose(object, y_true, s_test = NULL, n_bins = 4, plot = TRUE, ...)
 
 - ...:
 
-  Additional graphical parameters passed to internal plotting methods.
+  Additional graphical parameters passed to `plot` for the diagnostic
+  object.
 
 ## Value
 
@@ -51,13 +52,14 @@ An S3 object of class `"spconform_diagnose"` containing:
 
 - marginal:
 
-  List with coverage, mean width, median width, sd width, Winkler score,
-  and sample size.
+  List with coverage, mean/median/sd width, Winkler score, and `n`
+  evaluated of `n_total` rows (`n_missing` excluded). All marginal
+  quantities share the same complete-case denominator.
 
 - conditional:
 
-  Data frame of coverage and widths partitioned by spatial quadrant
-  (class `"spconform_strata"`).
+  Object of class `"spconform_strata"` with coverage and widths by
+  spatial quadrant, or `NULL`.
 
 - boundary:
 
@@ -70,11 +72,26 @@ An S3 object of class `"spconform_diagnose"` containing:
 
 - scores:
 
-  Summary of nonconformity score moments and quantiles.
+  Summary of true nonconformity scores \\\|y - \hat{y}\|\\ at the
+  evaluation points.
 
 - raw_scores:
 
-  Numeric vector of nonconformity scores.
+  Numeric vector of true nonconformity scores \\\|y - \hat{y}\|\\ (`NA`
+  where `y_true` or the prediction is missing/non-finite).
+
+- raw_residuals:
+
+  Signed residuals \\y - \hat{y}\\ (used for the QQ panel).
+
+- half_widths:
+
+  Summary of interval half-widths \\\max(upper-pred, pred-lower)\\,
+  reported separately: half-widths are not nonconformity scores.
+
+- raw_half_widths:
+
+  Numeric vector of interval half-widths.
 
 - alpha:
 
@@ -86,7 +103,8 @@ The diagnostic suite coordinates modular audits across the prediction
 intervals:
 
 1.  **Marginal Validity & Sharpness**: Evaluates empirical coverage and
-    the strictly proper Winkler Interval Score (WIS; Winkler 1972).
+    the Winkler Interval Score (WIS; Winkler 1972), a proper interval
+    score.
 
 2.  **Conditional Spatial Stratification**: Calls
     [`strata_diagnostics`](https://amjed-droid.github.io/spconform/reference/strata_diagnostics.md)
@@ -109,9 +127,9 @@ Winkler, R. L. (1972). A Decision-Theoretic Approach to Interval
 Estimation. *Journal of the American Statistical Association*, 67(337),
 187–191.
 
-Mao, H., Martin, R., and Reich, B. J. (2024). Valid Conformal Prediction
-for Dependent Data. *Journal of the American Statistical Association*,
-119(546), 1269–1281.
+Mao, H., Martin, R., and Reich, B. J. (2024). Valid Model-Free Spatial
+Prediction. *Journal of the American Statistical Association*, 119(546),
+904–914.
 [doi:10.1080/01621459.2022.2147531](https://doi.org/10.1080/01621459.2022.2147531)
 .
 
@@ -141,6 +159,7 @@ pfun <- function(s_tr, y_tr, s_new) rep(mean(y_tr), nrow(s_new))
 out <- scp_geostatistical(s_tr, y_tr, s_te, pfun, alpha = 0.1)
 
 diag_res <- diagnose(out, y_true = y_te, s_test = s_te, plot = FALSE)
+#> Warning: Strata with fewer than 5 evaluated points (Q1-1, Q1-3, Q2-1, Q2-2, Q2-3, Q3-2, Q3-3, Q3-4, Q4-2, Q4-3, Q4-4); their coverage is unstable.
 print(diag_res)
 #> ======================================================================
 #>   spconform Diagnostic Audit Report
@@ -148,50 +167,55 @@ print(diag_res)
 #> 
 #> >> 1. Marginal Coverage Validity & Sharpness:
 #>    - Target Nominal Level  :  90.0%
-#>    - Empirical Coverage    :  90.0% (27 of 30 covered)
+#>    - Empirical Coverage    :  90.0% (27 of 30 evaluated covered)
 #>    - Interval Width        : Mean = 1.317 | Median = 1.356 | SD = 0.056
-#>    - Winkler Score (WIS)   : Mean = 1.432 (Proper Interval Score)
+#>    - Winkler Score (WIS)   : Mean = 1.432 (proper interval score)
 #> 
 #> >> 2. Spatial Autocorrelation Audit (Moran's I on Residuals):
 #>    - Moran's I Statistic   : +0.1376 (Expected = -0.0345)
 #>    - Standardized Z-Score  : +4.3395 (p-value = 0.0000)
-#>    - Residual Pattern      : Warning (Significant spatial clustering detected, p < 0.05)
+#>    - Residual Pattern      : Warning (significant spatial clustering, p < 0.05)
 #> 
 #> >> 3. Conditional Coverage across Spatial Quadrants:
-#>    - Strata Q1-1   : Cov =  75.0% | Mean Width =  1.357 | WIS =  1.547 (n = 4)
+#>    - Strata Q1-1   : Cov =  75.0% | Mean Width =  1.357 | WIS =  1.547 (n = 4, small stratum)
 #>    - Strata Q1-2   : Cov =  80.0% | Mean Width =  1.357 | WIS =  1.414 (n = 5)
-#>    - Strata Q1-3   : Cov = 100.0% | Mean Width =  1.396 | WIS =  1.396 (n = 2)
-#>    - Strata Q2-1   : Cov = 100.0% | Mean Width =  1.306 | WIS =  1.306 (n = 2)
-#>    - Strata Q2-2   : Cov = 100.0% | Mean Width =  1.256 | WIS =  1.256 (n = 2)
-#>    - Strata Q2-3   : Cov = 100.0% | Mean Width =  1.357 | WIS =  1.357 (n = 3)
-#>    - Strata Q3-2   : Cov = 100.0% | Mean Width =  1.256 | WIS =  1.256 (n = 2)
-#>    - Strata Q3-3   : Cov = 100.0% | Mean Width =  1.356 | WIS =  1.356 (n = 1)
-#>    - Strata Q3-4   : Cov = 100.0% | Mean Width =  1.306 | WIS =  1.306 (n = 4)
-#>    - Strata Q4-2   : Cov = 100.0% | Mean Width =  1.249 | WIS =  1.249 (n = 1)
-#>    - Strata Q4-3   : Cov =  50.0% | Mean Width =  1.243 | WIS =  2.440 (n = 2)
-#>    - Strata Q4-4   : Cov = 100.0% | Mean Width =  1.243 | WIS =  1.243 (n = 2)
+#>    - Strata Q1-3   : Cov = 100.0% | Mean Width =  1.396 | WIS =  1.396 (n = 2, small stratum)
+#>    - Strata Q2-1   : Cov = 100.0% | Mean Width =  1.306 | WIS =  1.306 (n = 2, small stratum)
+#>    - Strata Q2-2   : Cov = 100.0% | Mean Width =  1.256 | WIS =  1.256 (n = 2, small stratum)
+#>    - Strata Q2-3   : Cov = 100.0% | Mean Width =  1.357 | WIS =  1.357 (n = 3, small stratum)
+#>    - Strata Q3-2   : Cov = 100.0% | Mean Width =  1.256 | WIS =  1.256 (n = 2, small stratum)
+#>    - Strata Q3-3   : Cov = 100.0% | Mean Width =  1.356 | WIS =  1.356 (n = 1, small stratum)
+#>    - Strata Q3-4   : Cov = 100.0% | Mean Width =  1.306 | WIS =  1.306 (n = 4, small stratum)
+#>    - Strata Q4-2   : Cov = 100.0% | Mean Width =  1.249 | WIS =  1.249 (n = 1, small stratum)
+#>    - Strata Q4-3   : Cov =  50.0% | Mean Width =  1.243 | WIS =  2.440 (n = 2, small stratum)
+#>    - Strata Q4-4   : Cov = 100.0% | Mean Width =  1.243 | WIS =  1.243 (n = 2, small stratum)
+#>    - Homogeneity p-value   : 0.9389
+#>    Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.
 #> 
 #> >> 4. Domain Boundary Effect (Convex Hull):
-#>    - Near Boundary (Edge) : Cov =  86.7% | Mean Width =  1.319 | WIS =  1.529 (n = 15)
-#>    - Far Boundary (Core) : Cov =  93.3% | Mean Width =  1.315 | WIS =  1.334 (n = 15)
+#>    - Near Boundary (Edge): Cov =  84.2% | Mean Width =  1.321 | WIS =  1.502 (n = 19)
+#>    - Far Boundary (Core) : Cov = 100.0% | Mean Width =  1.310 | WIS =  1.310 (n = 11)
+#>    - Fisher exact p-value  : 0.2793
+#>    Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.
 #> 
-#> >> 5. Nonconformity Score Distribution Moments:
-#>    * Mean = 0.6585 | Median = 0.6782 | SD = 0.0280 | Q90 = 0.6784 | Q95 = 0.6891
+#> >> 5. Nonconformity Scores |y - pred| at Evaluation Points:
+#>    * Mean = 0.3253 | Median = 0.2867 | SD = 0.2360 | Q90 = 0.6882 | Q95 = 0.7058
+#>    * Interval half-widths (separate quantity): Mean = 0.6585 | Median = 0.6782
 #> ======================================================================
 
 # Programmatic access to modular components
 as.data.frame(diag_res)
-#>     bin n coverage mean_width mean_winkler
-#> 1  Q1-1 4     0.75   1.356630     1.547029
-#> 2  Q1-2 5     0.80   1.356775     1.414175
-#> 3  Q1-3 2     1.00   1.395844     1.395844
-#> 4  Q2-1 2     1.00   1.305993     1.305993
-#> 5  Q2-2 2     1.00   1.255501     1.255501
-#> 6  Q2-3 3     1.00   1.356581     1.356581
-#> 7  Q3-2 2     1.00   1.255501     1.255501
-#> 8  Q3-3 1     1.00   1.356484     1.356484
-#> 9  Q3-4 4     1.00   1.305993     1.305993
-#> 10 Q4-2 1     1.00   1.248659     1.248659
-#> 11 Q4-3 2     0.50   1.243038     2.439982
-#> 12 Q4-4 2     1.00   1.243038     1.243038
+#>     bin n n_total n_missing covered coverage mean_width mean_winkler
+#> 1  Q1-1 4       4         0       3     0.75   1.356630     1.547029
+#> 2  Q1-2 5       5         0       4     0.80   1.356775     1.414175
+#> 3  Q1-3 2       2         0       2     1.00   1.395844     1.395844
+#> 4  Q2-1 2       2         0       2     1.00   1.305993     1.305993
+#> 5  Q2-2 2       2         0       2     1.00   1.255501     1.255501
+#> 6  Q2-3 3       3         0       3     1.00   1.356581     1.356581
+#> 7  Q3-2 2       2         0       2     1.00   1.255501     1.255501
+#> 8  Q3-3 1       1         0       1     1.00   1.356484     1.356484
+#> 9  Q3-4 4       4         0       4     1.00   1.305993     1.305993
+#> 10 Q4-2 1       1         0       1     1.00   1.248659     1.248659
+#> 11 Q4-3 2       2         0       1     0.50   1.243038     2.439982
+#> 12 Q4-4 2       2         0       2     1.00   1.243038     1.243038
 ```

@@ -9,7 +9,7 @@ set of reference locations."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">spconform</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -77,7 +77,11 @@ reference (calibration) set.</p></dd>
 <dt id="arg-bandwidth">bandwidth<a class="anchor" aria-label="anchor" href="#arg-bandwidth"></a></dt>
 <dd><p>Positive numeric bandwidth of the Gaussian kernel. If
 <code>NULL</code> (default), the bandwidth is chosen automatically as the
-median pairwise distance among <code>s</code> (Silverman-type rule).</p></dd>
+median pairwise distance among <code>s</code>. This is a deliberately
+wide, scale-only default (not a Silverman rule and not
+coverage-optimal); with more than 1000 reference points it is
+computed from a deterministic evenly spaced subsample of 1000 rows
+so memory stays bounded. See <code><a href="select_bandwidth.html">select_bandwidth</a></code>.</p></dd>
 
 
 <dt id="arg-t-">t0<a class="anchor" aria-label="anchor" href="#arg-t-"></a></dt>
@@ -115,9 +119,9 @@ spatial bandwidth logic applied to <code>t</code>.</p></dd>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
-    <p>Mao, H., Martin, R., and Reich, B. J. (2024). Valid Conformal Prediction
-for Dependent Data. <em>Journal of the American Statistical Association</em>,
-119(546), 1269–1281. <a href="https://doi.org/10.1080/01621459.2022.2147531" class="external-link">doi:10.1080/01621459.2022.2147531</a>
+    <p>Mao, H., Martin, R., and Reich, B. J. (2024). Valid Model-Free
+Spatial Prediction. <em>Journal of the American Statistical
+Association</em>. <a href="https://doi.org/10.1080/01621459.2022.2147531" class="external-link">doi:10.1080/01621459.2022.2147531</a>
 .</p>
     </div>
 

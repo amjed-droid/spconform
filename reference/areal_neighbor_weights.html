@@ -9,7 +9,7 @@ shortest-path graph distances."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">spconform</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -62,9 +62,16 @@ shortest-path graph distances.</p>
 
 
 <dt id="arg-adjacency">adjacency<a class="anchor" aria-label="anchor" href="#arg-adjacency"></a></dt>
-<dd><p>A square 0/1 (or weighted) adjacency matrix describing
-the neighbourhood structure of the areal units (e.g. a spatial contiguity
-matrix). Row/column <code>i0</code> corresponds to the target unit.</p></dd>
+<dd><p>A square adjacency matrix describing the
+neighbourhood structure of the areal units (e.g. a spatial
+contiguity matrix). Row/column <code>i0</code> corresponds to the target
+unit. Only the presence of an edge matters: non-zero entries are
+binarised, so supplied edge weights are <em>not</em> used as weights
+(weights come from graph-hop distance and <code>decay</code> only).
+Negative or missing entries are rejected. If the matrix is not
+symmetric it is symmetrised by union (an edge listed in either
+direction counts) with a warning, so transposing the input cannot
+silently change the result.</p></dd>
 
 
 <dt id="arg-decay">decay<a class="anchor" aria-label="anchor" href="#arg-decay"></a></dt>

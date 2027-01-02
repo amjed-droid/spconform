@@ -9,8 +9,9 @@ precipitation. When an extreme climate event—such as a severe regional
 drought—hits an ecosystem, these models often fail to capture non-linear
 ecosystem collapse and increased local volatility.
 
-This vignette demonstrates how `spconform` wraps around any climate or
-ecosystem model to:
+This vignette uses **simulated** gridded data (not observations) to
+demonstrate how `spconform` wraps around any climate or ecosystem model
+to:
 
 1.  Generate **distribution-free 90% conformal prediction intervals**
     across gridded spatial cells
@@ -131,8 +132,10 @@ coverage_report(out_geo, gpp_drought[test_idx])
 #>   Target Nominal Level :  90.0%
 #>   Empirical Coverage   :  95.6% (Gap = +5.63%)
 #>   Mean Interval Width  : 8.5549
-#>   Winkler Score (WIS)  : 8.9574 (Strictly Proper)
-#>   Sample Size Evaluated: 160 locations
+#>   Winkler Score (WIS)  : 8.9574 (proper interval score)
+#>   Sample Size Evaluated: 160 of 160 locations (0 excluded as missing/non-finite)
+#>   Coverage Test (binomial vs nominal): p = 0.01665, 95% CI [0.912, 0.982]
+#>   Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.
 #> ====================================================
 
 is_drought_test <- drought_zone[test_idx]
@@ -162,15 +165,20 @@ out_areal <- scp_areal(
   adjacency = adj,
   alpha     = 0.10
 )
+#> Warning: Double leave-out calibration refits 'pred_fun' up to n(n-1) = 159600
+#> times; with n = 400 this may be slow.
+# Descriptive only: same units as calibration, not out-of-sample.
 coverage_report(out_areal, gpp_drought)
 #> ====================================================
 #>   spconform Coverage & Efficiency Audit (CONTINUOUS)
 #> ====================================================
 #>   Target Nominal Level :  90.0%
-#>   Empirical Coverage   :  89.8% (Gap = -0.25%)
-#>   Mean Interval Width  : 1.9710
-#>   Winkler Score (WIS)  : 2.5097 (Strictly Proper)
-#>   Sample Size Evaluated: 400 locations
+#>   Empirical Coverage   :  88.2% (Gap = -1.75%)
+#>   Mean Interval Width  : 1.9761
+#>   Winkler Score (WIS)  : 2.5806 (proper interval score)
+#>   Sample Size Evaluated: 400 of 400 locations (0 excluded as missing/non-finite)
+#>   Coverage Test (binomial vs nominal): p = 0.243, 95% CI [0.847, 0.912]
+#>   Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.
 #> ====================================================
 ```
 
@@ -180,26 +188,29 @@ coverage_report(out_areal, gpp_drought)
 
 Finally,
 [`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md)
-reveals the exact spatial footprint of model failure:
+reveals the spatial footprint of model failure:
 
-- **Spatial Autocorrelation (Moran’s $`I`$):** Detects strong residual
-  clustering ($`I = +0.3175, p < 0.0001`$) driven by the unmodeled
-  drought regime.
-- **Conditional Spatial Strata:** Stable western strata (`Q1-1` through
-  `Q3-2`) achieve `100%` coverage with narrower intervals (`7.58–8.74`),
-  whereas drought-affected eastern strata (`Q4-1` through `Q4-4`) drop
-  to `81.8%–90.0%` coverage while interval widths spike to `9.31–9.45`
-  and Winkler Scores rise to `12.41`.
+- **Spatial Autocorrelation (Moran’s $`I`$):** residual clustering
+  driven by the unmodelled drought regime.
+- **Conditional Spatial Strata:** stable western strata retain
+  near-nominal coverage with narrower intervals, whereas
+  drought-affected eastern strata lose coverage while interval widths
+  and Winkler scores rise.
+  [`coverage_report()`](https://amjed-droid.github.io/spconform/reference/coverage_report.md)
+  also returns a binomial p-value for coverage versus nominal, and
+  [`strata_diagnostics()`](https://amjed-droid.github.io/spconform/reference/strata_diagnostics.md)
+  a coverage-homogeneity p-value; both are independence-based screening
+  devices and are optimistic under spatial dependence.
 
 ``` r
 
 diag <- diagnose(out_geo, y_true = gpp_drought[test_idx], s_test = s_coords[test_idx, ])
 ```
 
-![Four-panel spatial diagnostic audit of the gridded forest drought
+![Spatial diagnostic audit of the gridded forest drought
 model.](climate-ecosystem-uncertainty_files/figure-html/diagnostics-1.png)
 
-Four-panel spatial diagnostic audit of the gridded forest drought model.
+Spatial diagnostic audit of the gridded forest drought model.
 
 ``` r
 
@@ -210,14 +221,14 @@ print(diag)
 #> 
 #> >> 1. Marginal Coverage Validity & Sharpness:
 #>    - Target Nominal Level  :  90.0%
-#>    - Empirical Coverage    :  95.6% (153 of 160 covered)
+#>    - Empirical Coverage    :  95.6% (153 of 160 evaluated covered)
 #>    - Interval Width        : Mean = 8.555 | Median = 8.380 | SD = 0.677
-#>    - Winkler Score (WIS)   : Mean = 8.957 (Proper Interval Score)
+#>    - Winkler Score (WIS)   : Mean = 8.957 (proper interval score)
 #> 
 #> >> 2. Spatial Autocorrelation Audit (Moran's I on Residuals):
 #>    - Moran's I Statistic   : +0.3175 (Expected = -0.0063)
 #>    - Standardized Z-Score  : +38.9867 (p-value = 0.0000)
-#>    - Residual Pattern      : Warning (Significant spatial clustering detected, p < 0.05)
+#>    - Residual Pattern      : Warning (significant spatial clustering, p < 0.05)
 #> 
 #> >> 3. Conditional Coverage across Spatial Quadrants:
 #>    - Strata Q1-1   : Cov = 100.0% | Mean Width =  7.906 | WIS =  7.906 (n = 8)
@@ -236,13 +247,18 @@ print(diag)
 #>    - Strata Q4-2   : Cov =  83.3% | Mean Width =  9.387 | WIS = 10.582 (n = 12)
 #>    - Strata Q4-3   : Cov =  81.8% | Mean Width =  9.306 | WIS = 12.408 (n = 11)
 #>    - Strata Q4-4   : Cov =  90.0% | Mean Width =  9.453 | WIS = 10.449 (n = 10)
+#>    - Homogeneity p-value   : 0.3774
+#>    Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.
 #> 
 #> >> 4. Domain Boundary Effect (Convex Hull):
-#>    - Near Boundary (Edge) : Cov =  92.7% | Mean Width =  8.598 | WIS =  9.384 (n = 82)
-#>    - Far Boundary (Core) : Cov =  98.7% | Mean Width =  8.509 | WIS =  8.509 (n = 78)
+#>    - Near Boundary (Edge): Cov =  93.6% | Mean Width =  8.572 | WIS =  9.283 (n = 78)
+#>    - Far Boundary (Core) : Cov =  97.6% | Mean Width =  8.539 | WIS =  8.648 (n = 82)
+#>    - Fisher exact p-value  : 0.2679
+#>    Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.
 #> 
-#> >> 5. Nonconformity Score Distribution Moments:
-#>    * Mean = 4.2775 | Median = 4.1900 | SD = 0.3384 | Q90 = 4.5693 | Q95 = 4.9821
+#> >> 5. Nonconformity Scores |y - pred| at Evaluation Points:
+#>    * Mean = 1.5385 | Median = 0.3098 | SD = 1.7278 | Q90 = 4.0789 | Q95 = 4.3616
+#>    * Interval half-widths (separate quantity): Mean = 4.2775 | Median = 4.1900
 #> ======================================================================
 plot(diag)
 ```

@@ -9,7 +9,7 @@ and binary miscoverage indicators using Moran's \(I\) statistic."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">spconform</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -84,19 +84,38 @@ and binary miscoverage indicators using Moran's \(I\) statistic.</p>
 <dd><p>Two-sided p-value against the null hypothesis of spatial randomness.</p></dd>
 
   <dt>is_random</dt>
-<dd><p>Logical; <code>TRUE</code> if p-value &gt;= 0.05.</p></dd>
+<dd><p>Logical; <code>TRUE</code> if p-value &gt;= 0.05, <code>NA</code> if not
+    computable. Non-rejection is not proof of spatial randomness.</p></dd>
+
+  <dt>computable</dt>
+<dd><p>Logical; <code>FALSE</code> when Moran's I cannot be computed
+    (constant residuals, all locations identical, or non-positive
+    randomization variance); then <code>moran_i</code>, <code>z_score</code> and
+    <code>p_value</code> are <code>NA</code> and <code>reason</code> explains why.</p></dd>
+
+  <dt>reason</dt>
+<dd><p>Character; why the statistic is not computable, else <code>NA</code>.</p></dd>
 
   <dt>moran_i_miscoverage</dt>
-<dd><p>Moran's I on binary hit/miss indicators if available.</p></dd>
+<dd><p>Moran's I on binary hit/miss indicators if available
+    (descriptive only; no p-value is computed for it).</p></dd>
 
 
 </dl></div>
     <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Weights are row-standardised inverse distances. Duplicate locations
+(distance zero) are given the weight of the smallest positive distance
+rather than weight zero. Missing or non-finite residuals/coordinates
+are an error, not silently dropped. The normal-approximation p-value
+is unreliable for small <code>n</code> (below about 10).</p>
+    </div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Cliff, A. D. and Ord, J. K. (1981). <em>Spatial Processes: Models &amp; Applications</em>. Pion, London.</p>
-<p>Mao, H., Martin, R., and Reich, B. J. (2024). Valid Conformal Prediction
-for Dependent Data. <em>Journal of the American Statistical Association</em>,
-119(546), 1269–1281. <a href="https://doi.org/10.1080/01621459.2022.2147531" class="external-link">doi:10.1080/01621459.2022.2147531</a>
+<p>Mao, H., Martin, R., and Reich, B. J. (2024). Valid Model-Free Spatial
+Prediction. <em>Journal of the American Statistical Association</em>,
+119(546), 904–914. <a href="https://doi.org/10.1080/01621459.2022.2147531" class="external-link">doi:10.1080/01621459.2022.2147531</a>
 .</p>
     </div>
 
@@ -115,7 +134,7 @@ for Dependent Data. <em>Journal of the American Statistical Association</em>,
 <span class="r-out co"><span class="r-pr">#&gt;</span> Observed Moran's I : +0.2147</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Expected Value      : -0.0714</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Standard Normal Z   : +2.4335</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Two-sided p-value   : 0.0150 (Significant spatial clustering detected, p &lt; 0.05)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Two-sided p-value   : 0.0150 (significant spatial clustering detected, p &lt; 0.05)</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

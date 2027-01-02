@@ -17,9 +17,15 @@ areal_neighbor_weights(i0, adjacency, decay = 1)
 
 - adjacency:
 
-  A square 0/1 (or weighted) adjacency matrix describing the
-  neighbourhood structure of the areal units (e.g. a spatial contiguity
-  matrix). Row/column `i0` corresponds to the target unit.
+  A square adjacency matrix describing the neighbourhood structure of
+  the areal units (e.g. a spatial contiguity matrix). Row/column `i0`
+  corresponds to the target unit. Only the presence of an edge matters:
+  non-zero entries are binarised, so supplied edge weights are *not*
+  used as weights (weights come from graph-hop distance and `decay`
+  only). Negative or missing entries are rejected. If the matrix is not
+  symmetric it is symmetrised by union (an edge listed in either
+  direction counts) with a warning, so transposing the input cannot
+  silently change the result.
 
 - decay:
 

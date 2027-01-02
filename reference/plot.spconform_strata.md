@@ -1,6 +1,8 @@
 # Plot Method for spconform_strata Objects
 
-Plot Method for spconform_strata Objects
+Bar plot of empirical coverage by spatial stratum, with a reference line
+at the nominal coverage level; strata with few evaluated points should
+be read cautiously.
 
 ## Usage
 
@@ -17,4 +19,5 @@ plot(x, ...)
 
 - ...:
 
-  Further graphical arguments.
+  Further graphical arguments; `ylim`, `col`, `main` and `ylab` override
+  the defaults.

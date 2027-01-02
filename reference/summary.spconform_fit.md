@@ -1,6 +1,7 @@
 # Summary Method for Fitted Spatial Conformal Models
 
-Summary Method for Fitted Spatial Conformal Models
+Displays fitting and calibration sizes, predictor method, a summary of
+calibration nonconformity scores, bandwidth and default target coverage.
 
 ## Usage
 

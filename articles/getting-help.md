@@ -24,28 +24,33 @@ issues.
 
 ### Q1: My empirical coverage is slightly below $`1 - \alpha`$ (e.g. 88.5% instead of 90%). Is my model invalid?
 
-**Not necessarily.** Conformal prediction guarantees valid marginal
-coverage *in expectation*:
+**Not necessarily.** Under exchangeability, conformal prediction targets
+valid marginal coverage *in expectation*; with spatial dependence and
+local weighting, coverage is approximate and should be audited
+empirically:
 ``` math
 P\left(Y_{n+1} \in \widehat{C}(S_{n+1})\right) \ge 1 - \alpha
 ```
-For any finite test evaluation set of size $`m`$, the observed empirical
-coverage follows a Binomial distribution $`\text{Binom}(m, 1 - \alpha)`$
-with standard error:
+If evaluation points were independent, empirical coverage on a test set
+of size $`m`$ would follow $`\text{Binom}(m, 1 - \alpha)`$ with standard
+error:
 ``` math
 \text{SE} = \sqrt{\frac{\alpha(1 - \alpha)}{m}}
 ```
 For example, with $`m = 100`$ and nominal coverage $`90\%`$
 ($`\alpha = 0.10`$), the standard error is
 $`\sqrt{0.1 \times 0.9 / 100} = 0.03`$ ($`3\%`$). An observed coverage
-between $`84\%`$ and $`96\%`$ falls well within normal $`95\%`$ binomial
-sampling variation. You can compute the exact binomial confidence
-interval via:
+between $`84\%`$ and $`96\%`$ falls within that independence-based
+$`95\%`$ range. With spatially dependent evaluation points the effective
+sample size is smaller and the true standard error larger, so treat this
+range as a lower bound on uncertainty, not a guarantee. The binomial
+interval is available via:
 
 ``` r
 
 report <- coverage_report(out, y_test)
-binom.test(round(report$coverage * length(y_test)), length(y_test), p = 1 - out$alpha)
+report$coverage_p_value   # binomial test vs nominal (independence-based; descriptive under spatial dependence)
+report$coverage_conf_int
 ```
 
 ### Q2: Should I use `scp_geostatistical()` or `scp_areal()`?
@@ -78,8 +83,9 @@ binom.test(round(report$coverage * length(y_test)), length(y_test), p = 1 - out$
 - **$`k`$-Nearest Neighbors (`k_neighbors`):** In `spconform` 0.1.2+,
   for large calibration datasets ($`N > 1000`$), setting
   e.g. `k_neighbors = 50` restricts kernel weighting to the 50 closest
-  calibration stations, accelerating computation up to 50x while
-  preserving asymptotic validity.
+  calibration stations, which can substantially speed up computation.
+  The finite-sample correction then uses $`k`$, so very small $`k`$
+  gives unstable intervals.
 
 ### Q4: Does `spconform` support spatio-temporal data?
 
@@ -88,8 +94,9 @@ binom.test(round(report$coverage * length(y_test)), length(y_test), p = 1 - out$
 (note that `pred_fun` is optional and defaults to `NULL`, and
 `s0 = NULL` returns a fitted `spconform_fit` object for later
 [`predict()`](https://rdrr.io/r/stats/predict.html) calls). When using
-`sf` or `sp` objects, `check_crs_match()` automatically warns on CRS
-mismatches:
+`sf` or `sp` objects,
+[`check_crs_match()`](https://amjed-droid.github.io/spconform/reference/check_crs_match.md)
+automatically warns on CRS mismatches:
 
 ``` r
 
@@ -152,10 +159,11 @@ partitions test points into **Interior** vs. **Boundary** units.
 ### 5. Spatial Autocorrelation (Moran’s $`I`$)
 
 Computes Moran’s $`I`$ on absolute conformal residuals: \*
-**$`I \approx 0`$ ($`p > 0.05`$):** Nonconformity scores are spatially
-independent; local exchangeability holds well. \* **$`I > 0`$
-($`p < 0.05`$):** Prediction errors cluster spatially, indicating
-unmodeled spatial autocorrelation in the underlying point predictor.
+**$`I \approx 0`$ ($`p > 0.05`$):** No evidence of spatial clustering in
+the scores was detected; this does not prove spatial independence or
+local exchangeability. \* **$`I > 0`$ ($`p < 0.05`$):** Prediction
+errors cluster spatially, indicating unmodeled spatial autocorrelation
+in the underlying point predictor.
 
 ------------------------------------------------------------------------
 
@@ -381,8 +389,12 @@ and
   empirical quantile, as the highest empirical quantile available is
   $`1 - 1/(N_{\text{cal}} + 1) = 97.6\%`$.
 - **Fix:** Either increase the calibration partition size via `split`
-  (e.g. `split = 0.5` instead of `0.8`), or choose an $`\alpha`$
-  commensurate with sample size (e.g. $`\alpha = 0.05`$ or $`0.10`$).
+  (e.g. `split = 0.5` instead of `0.8`), choose an $`\alpha`$
+  commensurate with sample size, or switch to `calibration = "cv+"` /
+  `"jackknife+"` (0.2.1+), which use every observation for fitting and
+  calibration and are recommended for small samples and short sliding
+  windows. Split calibration warns when the calibration set has fewer
+  than 10 points.
 
 ------------------------------------------------------------------------
 
@@ -488,7 +500,7 @@ If you use **spconform** in academic research, please cite:
   title  = {spconform: Conformal Prediction for Spatially and Spatio-Temporally Dependent Data in R},
   author = {Ahmed Sattar Jabbar},
   year   = {2026},
-  note   = {R package version 0.1.3},
+  note   = {R package version 0.2.1},
   url    = {https://CRAN.R-project.org/package=spconform},
   doi    = {10.32614/CRAN.package.spconform}
 }

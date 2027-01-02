@@ -1,6 +1,8 @@
 # Print Method for spconform_strata Objects
 
-Print Method for spconform_strata Objects
+Displays coverage, mean width and Winkler score for each spatial
+stratum, flagging strata with few evaluated points, with the
+coverage-homogeneity p-value and its caveat.
 
 ## Usage
 

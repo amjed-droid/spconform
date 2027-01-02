@@ -51,9 +51,9 @@ CRAN.
 prediction spanning both major spatial data structures with optional
 spatio-temporal extension.
 
-> **Status:** `spconform` v0.2.0 is on CRAN and listed in the CRAN Task
-> View: Analysis of Spatial Data. A permanent, citable snapshot is
-> archived on Zenodo (DOI above).
+> **Status:** `spconform` is on CRAN and listed in the CRAN Task View:
+> Analysis of Spatial Data. A permanent, citable snapshot is archived on
+> Zenodo (DOI above).
 
 ------------------------------------------------------------------------
 
@@ -244,6 +244,36 @@ coverage_report(out_st, y[-train_idx])
 #> [1] 41.7
 ```
 
+### 5. From an `sf` object to diagnostics
+
+``` r
+
+library(sf)
+
+# Any sf point layer works directly; here the Meuse data as sf
+meuse_sf <- st_as_sf(meuse, coords = c("x", "y"))
+meuse_sf$y <- log(meuse$zinc)
+
+set.seed(123)
+idx <- sample(nrow(meuse_sf), floor(0.7 * nrow(meuse_sf)))
+
+out_sf <- scp_geostatistical(meuse_sf[idx, ], meuse_sf$y[idx],
+                             meuse_sf[-idx, ], pred_fun, alpha = 0.1)
+
+coverage_report(out_sf, meuse_sf$y[-idx])
+diag_sf <- diagnose(out_sf, y_true = meuse_sf$y[-idx],
+                    s_test = st_coordinates(meuse_sf[-idx, ]),
+                    plot = FALSE)
+print(diag_sf)
+```
+
+Watching the Winkler score and conditional coverage across strata over
+time is also a practical regime-shift screen: a sustained rise in
+Winkler score with falling coverage in one region signals that the
+underlying process has moved away from the calibration regime, even when
+marginal coverage still looks acceptable. Treat it as a descriptive
+screen, not a formal change-point test.
+
 ## Quality Assurance
 
 `spconform` has been rigorously tested across all major platforms to
@@ -289,7 +319,7 @@ package:
 > (CRAN). <https://doi.org/10.32614/CRAN.package.spconform>
 
 A permanent software release snapshot is also archived on Zenodo (DOI:
-[10.5281/zenodo.21862024](https://doi.org/10.5281/zenodo.21862024)).
+[10.5281/zenodo.25884141](https://doi.org/10.5281/zenodo.25884141)).
 
 ``` r
 
@@ -359,6 +389,10 @@ Main spatial and spatio-temporal conformal prediction procedures
 - [`sp_adjacency()`](https://amjed-droid.github.io/spconform/reference/sp_adjacency.md)
   : Construct Spatial Adjacency Matrix from Spatial Polygons or Neighbor
   Graphs
+- [`conformal_quantile()`](https://amjed-droid.github.io/spconform/reference/conformal_quantile.md)
+  : Weighted Conformal Quantile
+- [`select_bandwidth()`](https://amjed-droid.github.io/spconform/reference/select_bandwidth.md)
+  : Select the Spatial Kernel Bandwidth by Spatial-Block Validation
 
 ## Spatial Diagnostics
 

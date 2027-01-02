@@ -1,6 +1,8 @@
 # Print Method for spconform_boundary Objects
 
-Print Method for spconform_boundary Objects
+Displays coverage, mean width and Winkler score near the convex-hull
+boundary versus the interior, with the distance threshold used and the
+boundary-versus-interior comparison p-value and its caveat.
 
 ## Usage
 

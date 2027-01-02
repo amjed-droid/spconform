@@ -7,10 +7,13 @@ library(spconform)
 
 ## Overview
 
-`spconform` provides distribution-free, finite-sample prediction
+`spconform` provides distribution-free, locally calibrated prediction
 intervals for spatial and spatio-temporally dependent data by relaxing
-the standard exchangeability assumption. It provides two foundational
-procedures:
+the standard exchangeability assumption. Under spatial dependence the
+default local weighting targets approximate local coverage; an exact
+weighted-exchangeability form is available for split calibration via
+`weighting = "exact"` (Tibshirani et al., 2019). It provides two
+foundational procedures:
 
 - [`scp_geostatistical()`](https://amjed-droid.github.io/spconform/reference/scp_geostatistical.md)
   for point-referenced (geostatistical) data, implementing locally
@@ -28,8 +31,11 @@ procedures:
 
 Both procedures are **model-agnostic**: you can supply any point
 predictor (e.g., Random Forest, Kriging, GAM, Splines, or Neural
-Networks), and `spconform` constructs finite-sample valid prediction
-intervals regardless of model misspecification.
+Networks), and `spconform` constructs locally calibrated prediction
+intervals even when the point predictor is misspecified; calibration
+quality still depends on how well local weighting approximates the
+dependence structure, so empirical coverage should be audited with
+[`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md).
 
 ------------------------------------------------------------------------
 
@@ -117,6 +123,7 @@ summary(out)
 #> ------------------
 #> Type:               geostatistical 
 #> Target coverage:    90.0% 
+#> Intervals:          47 (47 with finite width)
 #> Mean interval width: 2.0079 
 #> Median interval width: 2.1986
 
@@ -155,14 +162,17 @@ plot(out, y_true = y_test)
 `spconform` includes an advanced spatial diagnostic tool that
 evaluates: 1. **Marginal Coverage** and the strictly proper **Winkler
 Interval Score (WIS)**. 2. **Spatial Residual Autocorrelation (Moran’s
-$`I`$)** to verify absence of unmodeled spatial error clustering. 3.
-**Conditional Coverage across Spatial Strata Quadrants**. 4. **Boundary
-Proximity Effects** via 2D convex hull geometric analysis.
+$`I`$)** to check for evidence of unmodelled spatial error clustering
+(non-rejection is not proof of absence). 3. **Conditional Coverage
+across Spatial Strata Quadrants**. 4. **Boundary Proximity Effects** via
+2D convex hull geometric analysis.
 
 ``` r
 
 # Generate structured diagnostic object
 diag_res <- diagnose(out, y_true = y_test, s_test = s_test, plot = FALSE)
+#> Warning: Strata with fewer than 5 evaluated points (Q1-2, Q2-1, Q2-2, Q3-2,
+#> Q3-4, Q4-3); their coverage is unstable.
 
 # S3 print method displays text summary including Moran's I
 print(diag_res)
@@ -172,33 +182,38 @@ print(diag_res)
 #> 
 #> >> 1. Marginal Coverage Validity & Sharpness:
 #>    - Target Nominal Level  :  90.0%
-#>    - Empirical Coverage    :  97.9% (46 of 47 covered)
+#>    - Empirical Coverage    :  97.9% (46 of 47 evaluated covered)
 #>    - Interval Width        : Mean = 2.008 | Median = 2.199 | SD = 0.252
-#>    - Winkler Score (WIS)   : Mean = 2.015 (Proper Interval Score)
+#>    - Winkler Score (WIS)   : Mean = 2.015 (proper interval score)
 #> 
 #> >> 2. Spatial Autocorrelation Audit (Moran's I on Residuals):
 #>    - Moran's I Statistic   : +0.0578 (Expected = -0.0217)
 #>    - Standardized Z-Score  : +2.7632 (p-value = 0.0057)
-#>    - Residual Pattern      : Warning (Significant spatial clustering detected, p < 0.05)
+#>    - Residual Pattern      : Warning (significant spatial clustering, p < 0.05)
 #> 
 #> >> 3. Conditional Coverage across Spatial Quadrants:
 #>    - Strata Q1-1   : Cov =  87.5% | Mean Width =  1.880 | WIS =  1.920 (n = 8)
-#>    - Strata Q1-2   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 4)
-#>    - Strata Q2-1   : Cov = 100.0% | Mean Width =  1.956 | WIS =  1.956 (n = 3)
-#>    - Strata Q2-2   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 3)
+#>    - Strata Q1-2   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 4, small stratum)
+#>    - Strata Q2-1   : Cov = 100.0% | Mean Width =  1.956 | WIS =  1.956 (n = 3, small stratum)
+#>    - Strata Q2-2   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 3, small stratum)
 #>    - Strata Q2-3   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 5)
-#>    - Strata Q3-2   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 3)
+#>    - Strata Q3-2   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 3, small stratum)
 #>    - Strata Q3-3   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 10)
-#>    - Strata Q3-4   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 1)
-#>    - Strata Q4-3   : Cov = 100.0% | Mean Width =  1.706 | WIS =  1.706 (n = 2)
+#>    - Strata Q3-4   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 1, small stratum)
+#>    - Strata Q4-3   : Cov = 100.0% | Mean Width =  1.706 | WIS =  1.706 (n = 2, small stratum)
 #>    - Strata Q4-4   : Cov = 100.0% | Mean Width =  1.611 | WIS =  1.611 (n = 8)
+#>    - Homogeneity p-value   : 0.7872
+#>    Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.
 #> 
 #> >> 4. Domain Boundary Effect (Convex Hull):
-#>    - Near Boundary (Edge) : Cov =  95.8% | Mean Width =  1.855 | WIS =  1.869 (n = 24)
-#>    - Far Boundary (Core) : Cov = 100.0% | Mean Width =  2.167 | WIS =  2.167 (n = 23)
+#>    - Near Boundary (Edge): Cov =  97.5% | Mean Width =  1.984 | WIS =  1.992 (n = 40)
+#>    - Far Boundary (Core) : Cov = 100.0% | Mean Width =  2.147 | WIS =  2.147 (n = 7)
+#>    - Fisher exact p-value  : 1
+#>    Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.
 #> 
-#> >> 5. Nonconformity Score Distribution Moments:
-#>    * Mean = 1.0039 | Median = 1.0993 | SD = 0.1261 | Q90 = 1.0993 | Q95 = 1.0993
+#> >> 5. Nonconformity Scores |y - pred| at Evaluation Points:
+#>    * Mean = 0.3844 | Median = 0.3737 | SD = 0.2504 | Q90 = 0.7142 | Q95 = 0.8584
+#>    * Interval half-widths (separate quantity): Mean = 1.0039 | Median = 1.0993
 #> ======================================================================
 
 # S3 plot method produces multi-panel spatial diagnostic layout
@@ -252,21 +267,25 @@ print(out_areal)
 #> Number of prediction points: 21
 #>    pred lower upper
 #> 1 5.966 5.148 6.785
-#> 2 5.749 4.854 6.643
+#> 2 5.749 4.779 6.718
 #> 3 5.981 5.145 6.817
-#> 4 5.502 4.608 6.396
-#> 5 6.495 4.576 8.415
+#> 4 5.502 4.968 6.036
+#> 5 6.495 4.434 8.557
 #> 6 5.934 5.116 6.752
 #> ... (15 more)
+# Descriptive only: evaluated on the same units used for calibration,
+# so this is not an out-of-sample coverage estimate.
 coverage_report(out_areal, agg$y)
 #> ====================================================
 #>   spconform Coverage & Efficiency Audit (CONTINUOUS)
 #> ====================================================
 #>   Target Nominal Level :  80.0%
-#>   Empirical Coverage   :  76.2% (Gap = -3.81%)
-#>   Mean Interval Width  : 1.8666
-#>   Winkler Score (WIS)  : 2.5242 (Strictly Proper)
-#>   Sample Size Evaluated: 21 locations
+#>   Empirical Coverage   :  71.4% (Gap = -8.57%)
+#>   Mean Interval Width  : 1.9462
+#>   Winkler Score (WIS)  : 2.9493 (proper interval score)
+#>   Sample Size Evaluated: 21 of 21 locations (0 excluded as missing/non-finite)
+#>   Coverage Test (binomial vs nominal): p = 0.4094, 95% CI [0.478, 0.887]
+#>   Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.
 #> ====================================================
 ```
 
@@ -305,7 +324,49 @@ loops.
 
 ------------------------------------------------------------------------
 
-## 5. Implementation Notes
+## 5. Small Samples, Mixed Units, and Bandwidth Choice (0.2.1)
+
+For small samples or short sliding windows, CV+ calibration uses every
+observation for both fitting and calibration, avoiding the instability
+of a tiny split calibration set:
+
+``` r
+
+fit_cv <- scp_fit(s_train, y_train, calibration = "cv+",
+                  nfolds = 5, seed = 1)
+fit_jk <- scp_fit(s_train, y_train, calibration = "jackknife+",
+                  seed = 1)
+```
+
+If coordinates mix units or scales (kilometres horizontally and metres
+vertically, or space with elevation/time), standardise them using
+training statistics only, optionally reweighting dimensions:
+
+``` r
+
+fit_scaled <- scp_fit(s_train, y_train, scale_coords = TRUE,
+                      coord_weights = c(1, 1), seed = 1)
+```
+
+Coverage is sensitive to the kernel bandwidth under spatial
+heteroskedasticity. Select it by spatial-block validation:
+
+``` r
+
+select_bandwidth(s_train, y_train, alpha = 0.10, seed = 1)
+```
+
+[`coverage_report()`](https://amjed-droid.github.io/spconform/reference/coverage_report.md)
+also returns a binomial p-value and confidence interval for empirical
+coverage versus the nominal level;
+[`boundary_diagnostics()`](https://amjed-droid.github.io/spconform/reference/boundary_diagnostics.md)
+and
+[`strata_diagnostics()`](https://amjed-droid.github.io/spconform/reference/strata_diagnostics.md)
+return p-values for boundary degradation and coverage homogeneity across
+strata. Treat these p-values as screening devices: spatial dependence
+among evaluation points makes independence-based tests optimistic.
+
+## 6. Implementation Notes
 
 `spconform` is written in base R and uses only functions from the base
 packages `stats`, `graphics`, `grDevices`, and `parallel`, so it
@@ -327,3 +388,9 @@ ingestion, GAM predictors, and building vignettes.
   67(337), 187–191.
 - Vovk, V., Gammerman, A., and Shafer, G. (2005). *Algorithmic Learning
   in a Random World*. Springer.
+- Barber, R. F., Candes, E. J., Ramdas, A., and Tibshirani, R. J.
+  (2021). Predictive Inference with the Jackknife+. *Annals of
+  Statistics*, 49(1), 486-507.
+- Tibshirani, R. J., Barber, R. F., Candes, E. J., and Ramdas, A.
+  (2019). Conformal Prediction Under Covariate Shift. *Advances in
+  Neural Information Processing Systems*, 32.

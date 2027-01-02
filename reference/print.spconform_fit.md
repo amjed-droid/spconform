@@ -1,6 +1,8 @@
 # Print Method for Fitted Spatial Conformal Models
 
-Print Method for Fitted Spatial Conformal Models
+Displays training and calibration sizes, the spatial predictor,
+bandwidth, anisotropy status and default miscoverage level of a fitted
+model awaiting prediction queries.
 
 ## Usage
 

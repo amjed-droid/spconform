@@ -12,8 +12,12 @@
 <url><loc>https://amjed-droid.github.io/spconform/reference/as.data.frame.spconform.html</loc></url>
 <url><loc>https://amjed-droid.github.io/spconform/reference/as.data.frame.spconform_diagnose.html</loc></url>
 <url><loc>https://amjed-droid.github.io/spconform/reference/boundary_diagnostics.html</loc></url>
+<url><loc>https://amjed-droid.github.io/spconform/reference/check_crs_match.html</loc></url>
+<url><loc>https://amjed-droid.github.io/spconform/reference/conformal_quantile.html</loc></url>
 <url><loc>https://amjed-droid.github.io/spconform/reference/coverage_report.html</loc></url>
 <url><loc>https://amjed-droid.github.io/spconform/reference/diagnose.html</loc></url>
+<url><loc>https://amjed-droid.github.io/spconform/reference/estimate_anisotropic_transform.html</loc></url>
+<url><loc>https://amjed-droid.github.io/spconform/reference/extract_spatial_coords.html</loc></url>
 <url><loc>https://amjed-droid.github.io/spconform/reference/index.html</loc></url>
 <url><loc>https://amjed-droid.github.io/spconform/reference/plot.spconform.html</loc></url>
 <url><loc>https://amjed-droid.github.io/spconform/reference/plot.spconform_boundary.html</loc></url>
@@ -33,8 +37,10 @@
 <url><loc>https://amjed-droid.github.io/spconform/reference/scp_areal.html</loc></url>
 <url><loc>https://amjed-droid.github.io/spconform/reference/scp_fit.html</loc></url>
 <url><loc>https://amjed-droid.github.io/spconform/reference/scp_geostatistical.html</loc></url>
+<url><loc>https://amjed-droid.github.io/spconform/reference/select_bandwidth.html</loc></url>
 <url><loc>https://amjed-droid.github.io/spconform/reference/sp_adjacency.html</loc></url>
 <url><loc>https://amjed-droid.github.io/spconform/reference/sp_predictor.html</loc></url>
+<url><loc>https://amjed-droid.github.io/spconform/reference/spatial_block_folds.html</loc></url>
 <url><loc>https://amjed-droid.github.io/spconform/reference/spatial_kernel_weights.html</loc></url>
 <url><loc>https://amjed-droid.github.io/spconform/reference/spatial_moran.html</loc></url>
 <url><loc>https://amjed-droid.github.io/spconform/reference/spconform-package.html</loc></url>

@@ -16,6 +16,10 @@ Main spatial and spatio-temporal conformal prediction procedures
 - [`sp_adjacency()`](https://amjed-droid.github.io/spconform/reference/sp_adjacency.md)
   : Construct Spatial Adjacency Matrix from Spatial Polygons or Neighbor
   Graphs
+- [`conformal_quantile()`](https://amjed-droid.github.io/spconform/reference/conformal_quantile.md)
+  : Weighted Conformal Quantile
+- [`select_bandwidth()`](https://amjed-droid.github.io/spconform/reference/select_bandwidth.md)
+  : Select the Spatial Kernel Bandwidth by Spatial-Block Validation
 
 ## Spatial Diagnostics
 

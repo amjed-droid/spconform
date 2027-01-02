@@ -15,7 +15,7 @@ using predict.spconform_fit at any desired miscoverage level alpha."></head><bod
 
     <a class="navbar-brand me-2" href="../index.html">spconform</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -72,7 +72,12 @@ using <code><a href="predict.spconform_fit.html">predict.spconform_fit</a></code
 <span>  t_train <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  temporal_bandwidth <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  k_neighbors <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  seed <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  seed <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  weighting <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"local"</span>, <span class="st">"exact"</span><span class="op">)</span>,</span>
+<span>  calibration <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"split"</span>, <span class="st">"cv+"</span>, <span class="st">"jackknife+"</span><span class="op">)</span>,</span>
+<span>  nfolds <span class="op">=</span> <span class="fl">5</span>,</span>
+<span>  scale_coords <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  coord_weights <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -105,8 +110,11 @@ is <code>NULL</code>: <code>"trend"</code> (default; 2nd-degree spatial polynomi
 
 
 <dt id="arg-coords">coords<a class="anchor" aria-label="anchor" href="#arg-coords"></a></dt>
-<dd><p>Optional character vector of length 2 giving coordinate column
-names when <code>s_train</code> is a <code>data.frame</code> (e.g. <code>c("x", "y")</code>).</p></dd>
+<dd><p>Optional character vector of at least 2 distinct
+coordinate column names when <code>s_train</code> is a <code>data.frame</code>
+(e.g. <code>c("x", "y")</code>). Required when the data frame has no
+recognised coordinate column names; all columns are never used
+silently (that could include the response).</p></dd>
 
 
 <dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
@@ -125,8 +133,16 @@ remainder is used as the calibration set for conformal scores. Default 0.5.</p><
 
 
 <dt id="arg-auto-anisotropy">auto_anisotropy<a class="anchor" aria-label="anchor" href="#arg-auto-anisotropy"></a></dt>
-<dd><p>Logical; if <code>TRUE</code>, tests for directional geometric
-anisotropy and applies affine coordinate rotation and scaling (default <code>FALSE</code>).</p></dd>
+<dd><p>Logical; if <code>TRUE</code>, screens for
+directional geometric anisotropy and applies affine coordinate
+rotation and scaling (default <code>FALSE</code>). The transform is
+estimated from the fitting partition only (in-sample residuals
+there), never from calibration scores, so the calibration set is
+not used to choose its own metric. It is a heuristic screen: the
+directional p-value treats dependent pairs as independent and is
+optimistic. Combining it with <code>weighting = "exact"</code> downgrades
+to local weighting with a warning, because a data-chosen metric
+does not satisfy weighted exchangeability.</p></dd>
 
 
 <dt id="arg-t-train-temporal-bandwidth">t_train, temporal_bandwidth<a class="anchor" aria-label="anchor" href="#arg-t-train-temporal-bandwidth"></a></dt>
@@ -142,11 +158,70 @@ to retain for localized calibration. Defaults to <code>NULL</code> (all units).<
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Optional integer seed for the train/calibration split, for reproducibility.</p></dd>
 
+
+<dt id="arg-weighting">weighting<a class="anchor" aria-label="anchor" href="#arg-weighting"></a></dt>
+<dd><p>Either <code>"local"</code> (default) or <code>"exact"</code>; see
+<code><a href="conformal_quantile.html">conformal_quantile</a></code>.</p></dd>
+
+
+<dt id="arg-calibration">calibration<a class="anchor" aria-label="anchor" href="#arg-calibration"></a></dt>
+<dd><p>Calibration strategy: <code>"split"</code> (default),
+<code>"cv+"</code> (K-fold CV+, recommended for small samples and short
+sliding windows), or <code>"jackknife+"</code> (leave-one-out CV+).
+CV+/jackknife+ use every observation for both fitting and
+calibration, avoiding the instability of a tiny calibration set.
+CV+ folds are deterministic spatial blocks (recursive median
+splits of the coordinates, plus standardised time when
+<code>t_train</code> is supplied), not random folds, so neighbouring
+points are not split across fitting and calibration; this reduces
+the optimistic residuals random folds give under spatial
+dependence, at the cost of harder (more extrapolative) folds.
+Jackknife+ remains leave-one-out and therefore still leaks
+spatial neighbours into fitting; treat its intervals as
+optimistic under strong spatial dependence. The locally weighted
+CV+/jackknife+ combination is heuristic and does not inherit the
+distribution-free guarantee of plain CV+.</p></dd>
+
+
+<dt id="arg-nfolds">nfolds<a class="anchor" aria-label="anchor" href="#arg-nfolds"></a></dt>
+<dd><p>Number of folds for <code>calibration = "cv+"</code>
+(default 5). Ignored (not even validated) for split and
+jackknife+. Values above <code>n</code> are capped at <code>n</code> with a
+warning.</p></dd>
+
+
+<dt id="arg-scale-coords">scale_coords<a class="anchor" aria-label="anchor" href="#arg-scale-coords"></a></dt>
+<dd><p>Logical; if <code>TRUE</code>, standardise each coordinate column using the means/standard deviations of the fitting partition only for split calibration (all supplied training coordinates for CV+/jackknife+; query locations are never used) before
+computing distances and weights. This is an unsupervised
+(coordinates-only) use of the calibration locations. Recommended when
+coordinates mix units or scales (e.g. kilometres horizontally
+and metres vertically, or space with time/elevation). Default
+<code>FALSE</code> for backward compatibility. When <code>TRUE</code>,
+<code>bandwidth</code> is interpreted in standardised units.</p></dd>
+
+
+<dt id="arg-coord-weights">coord_weights<a class="anchor" aria-label="anchor" href="#arg-coord-weights"></a></dt>
+<dd><p>Optional positive numeric vector, one weight
+per coordinate column, multiplying the (possibly standardised)
+coordinates before distance computation. Larger values make that
+dimension matter more in the local weights.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>"spconform_fit"</code> (inheriting from <code>"spconform"</code>),
   ready to be queried by <code><a href="predict.spconform_fit.html">predict.spconform_fit</a></code>.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Coverage is sensitive to <code>bandwidth</code> under spatial
+heteroskedasticity: a bandwidth that is too small leaves too
+little effective calibration mass near each target, while a very
+large bandwidth approaches global (unweighted) calibration and
+loses local adaptivity. The automatic default (median pairwise
+calibration distance) is deliberately wide. Use
+<code><a href="select_bandwidth.html">select_bandwidth</a></code> for spatial-block selection, and
+check local behaviour with <code><a href="diagnose.html">diagnose</a></code>.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

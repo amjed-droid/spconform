@@ -7,9 +7,9 @@ diagnostics.
 
 ## References
 
-Mao, H., Martin, R., and Reich, B. J. (2024). Valid Conformal Prediction
-for Dependent Data. *Journal of the American Statistical Association*,
-119(546), 1269–1281.
+Mao, H., Martin, R., and Reich, B. J. (2024). Valid Model-Free Spatial
+Prediction. *Journal of the American Statistical Association*, 119(546),
+904–914.
 [doi:10.1080/01621459.2022.2147531](https://doi.org/10.1080/01621459.2022.2147531)
 .
 
@@ -38,8 +38,3 @@ Useful links:
 
 **Maintainer**: Ahmed Sattar Jabbar <ahmed.state.me@gmail.com>
 ([ORCID](https://orcid.org/0009-0006-4614-735X))
-
-Authors:
-
-- Ahmed Sattar Jabbar <ahmed.state.me@gmail.com>
-  ([ORCID](https://orcid.org/0009-0006-4614-735X))

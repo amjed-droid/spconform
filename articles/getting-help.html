@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">spconform</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -131,12 +131,15 @@ interface integrations.</td>
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mi>α</mi></mrow><annotation encoding="application/x-tex">1 - \alpha</annotation></semantics></math>
 (e.g. 88.5% instead of 90%). Is my model invalid?<a class="anchor" aria-label="anchor" href="#q1-my-empirical-coverage-is-slightly-below-1---alpha-e-g--88-5-instead-of-90--is-my-model-invalid"></a>
 </h3>
-<p><strong>Not necessarily.</strong> Conformal prediction guarantees
-valid marginal coverage <em>in expectation</em>:
+<p><strong>Not necessarily.</strong> Under exchangeability, conformal
+prediction targets valid marginal coverage <em>in expectation</em>; with
+spatial dependence and local weighting, coverage is approximate and
+should be audited empirically:
 <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>Y</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>∈</mo><mover><mi>C</mi><mo accent="true">̂</mo></mover><mo stretchy="false" form="prefix">(</mo><msub><mi>S</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="false" form="postfix">)</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>≥</mo><mn>1</mn><mo>−</mo><mi>α</mi></mrow><annotation encoding="application/x-tex">P\left(Y_{n+1} \in \widehat{C}(S_{n+1})\right) \ge 1 - \alpha</annotation></semantics></math>
-For any finite test evaluation set of size
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>,
-the observed empirical coverage follows a Binomial distribution
+If evaluation points were independent, empirical coverage on a test set
+of size
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+would follow
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">Binom</mtext><mo stretchy="false" form="prefix">(</mo><mi>m</mi><mo>,</mo><mn>1</mn><mo>−</mo><mi>α</mi><mo stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\text{Binom}(m, 1 - \alpha)</annotation></semantics></math>
 with standard error:
 <math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">SE</mtext><mo>=</mo><msqrt><mfrac><mrow><mi>α</mi><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>α</mi><mo stretchy="false" form="postfix">)</mo></mrow><mi>m</mi></mfrac></msqrt></mrow><annotation encoding="application/x-tex">\text{SE} = \sqrt{\frac{\alpha(1 - \alpha)}{m}}</annotation></semantics></math>
@@ -152,13 +155,16 @@ An observed coverage between
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>84</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">84\%</annotation></semantics></math>
 and
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>96</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">96\%</annotation></semantics></math>
-falls well within normal
+falls within that independence-based
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>95</mn><mi>%</mi></mrow><annotation encoding="application/x-tex">95\%</annotation></semantics></math>
-binomial sampling variation. You can compute the exact binomial
-confidence interval via:</p>
+range. With spatially dependent evaluation points the effective sample
+size is smaller and the true standard error larger, so treat this range
+as a lower bound on uncertainty, not a guarantee. The binomial interval
+is available via:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">report</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/coverage_report.html">coverage_report</a></span><span class="op">(</span><span class="va">out</span>, <span class="va">y_test</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/stats/binom.test.html" class="external-link">binom.test</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">report</span><span class="op">$</span><span class="va">coverage</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">y_test</span><span class="op">)</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">y_test</span><span class="op">)</span>, p <span class="op">=</span> <span class="fl">1</span> <span class="op">-</span> <span class="va">out</span><span class="op">$</span><span class="va">alpha</span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">report</span><span class="op">$</span><span class="va">coverage_p_value</span>   <span class="co"># binomial test vs nominal (independence-based; descriptive under spatial dependence)</span></span>
+<span><span class="va">report</span><span class="op">$</span><span class="va">coverage_conf_int</span></span></code></pre></div>
 </div>
 <div class="section level3">
 <h3 id="q2-should-i-use-scp_geostatistical-or-scp_areal">Q2: Should I use <code>scp_geostatistical()</code> or
@@ -210,8 +216,12 @@ Neighbors (<code>k_neighbors</code>):</strong> In <code>spconform</code>
 0.1.2+, for large calibration datasets
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>&gt;</mo><mn>1000</mn></mrow><annotation encoding="application/x-tex">N &gt; 1000</annotation></semantics></math>),
 setting e.g. <code>k_neighbors = 50</code> restricts kernel weighting to
-the 50 closest calibration stations, accelerating computation up to 50x
-while preserving asymptotic validity.</li>
+the 50 closest calibration stations, which can substantially speed up
+computation. The finite-sample correction then uses
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>,
+so very small
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+gives unstable intervals.</li>
 </ul>
 </div>
 <div class="section level3">
@@ -223,7 +233,7 @@ alongside coordinates in <code><a href="../reference/scp_geostatistical.html">sc
 <code>s0 = NULL</code> returns a fitted <code>spconform_fit</code>
 object for later <code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> calls). When using
 <code>sf</code> or <code>sp</code> objects,
-<code>check_crs_match()</code> automatically warns on CRS
+<code><a href="../reference/check_crs_match.html">check_crs_match()</a></code> automatically warns on CRS
 mismatches:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scp_geostatistical.html">scp_geostatistical</a></span><span class="op">(</span></span>
@@ -300,8 +310,8 @@ experience degraded coverage due to spatial extrapolation.
 on absolute conformal residuals: *
 <strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>≈</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">I \approx 0</annotation></semantics></math>
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>&gt;</mo><mn>0.05</mn></mrow><annotation encoding="application/x-tex">p &gt; 0.05</annotation></semantics></math>):</strong>
-Nonconformity scores are spatially independent; local exchangeability
-holds well. *
+No evidence of spatial clustering in the scores was detected; this does
+not prove spatial independence or local exchangeability. *
 <strong><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">I &gt; 0</annotation></semantics></math>
 (<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>&lt;</mo><mn>0.05</mn></mrow><annotation encoding="application/x-tex">p &lt; 0.05</annotation></semantics></math>):</strong>
 Prediction errors cluster spatially, indicating unmodeled spatial
@@ -559,12 +569,14 @@ empirical quantile available is
 <li>
 <strong>Fix:</strong> Either increase the calibration partition size
 via <code>split</code> (e.g. <code>split = 0.5</code> instead of
-<code>0.8</code>), or choose an
+<code>0.8</code>), choose an
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
-commensurate with sample size
-(e.g. <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0.05</mn></mrow><annotation encoding="application/x-tex">\alpha = 0.05</annotation></semantics></math>
-or
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.10</mn><annotation encoding="application/x-tex">0.10</annotation></semantics></math>).</li>
+commensurate with sample size, or switch to
+<code>calibration = "cv+"</code> / <code>"jackknife+"</code> (0.2.1+),
+which use every observation for fitting and calibration and are
+recommended for small samples and short sliding windows. Split
+calibration warns when the calibration set has fewer than 10
+points.</li>
 </ul>
 <hr>
 </div>
@@ -679,7 +691,7 @@ cite:</p>
 <span id="cb19-2"><a href="#cb19-2" tabindex="-1"></a>  <span class="dt">title</span>  = {spconform: Conformal Prediction for Spatially and Spatio-Temporally Dependent Data in R},</span>
 <span id="cb19-3"><a href="#cb19-3" tabindex="-1"></a>  <span class="dt">author</span> = {Ahmed Sattar Jabbar},</span>
 <span id="cb19-4"><a href="#cb19-4" tabindex="-1"></a>  <span class="dt">year</span>   = {2026},</span>
-<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a>  <span class="dt">note</span>   = {R package version 0.1.3},</span>
+<span id="cb19-5"><a href="#cb19-5" tabindex="-1"></a>  <span class="dt">note</span>   = {R package version 0.2.1},</span>
 <span id="cb19-6"><a href="#cb19-6" tabindex="-1"></a>  <span class="dt">url</span>    = {https://CRAN.R-project.org/package=spconform},</span>
 <span id="cb19-7"><a href="#cb19-7" tabindex="-1"></a>  <span class="dt">doi</span>    = {10.32614/CRAN.package.spconform}</span>
 <span id="cb19-8"><a href="#cb19-8" tabindex="-1"></a>}</span></code></pre></div>

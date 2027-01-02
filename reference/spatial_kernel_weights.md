@@ -32,7 +32,11 @@ spatial_kernel_weights(
 
   Positive numeric bandwidth of the Gaussian kernel. If `NULL`
   (default), the bandwidth is chosen automatically as the median
-  pairwise distance among `s` (Silverman-type rule).
+  pairwise distance among `s`. This is a deliberately wide, scale-only
+  default (not a Silverman rule and not coverage-optimal); with more
+  than 1000 reference points it is computed from a deterministic evenly
+  spaced subsample of 1000 rows so memory stays bounded. See
+  [`select_bandwidth`](https://amjed-droid.github.io/spconform/reference/select_bandwidth.md).
 
 - t0:
 
@@ -68,9 +72,8 @@ distant ones (Mao, Martin and Reich, 2024).
 
 ## References
 
-Mao, H., Martin, R., and Reich, B. J. (2024). Valid Conformal Prediction
-for Dependent Data. *Journal of the American Statistical Association*,
-119(546), 1269–1281.
+Mao, H., Martin, R., and Reich, B. J. (2024). Valid Model-Free Spatial
+Prediction. *Journal of the American Statistical Association*.
 [doi:10.1080/01621459.2022.2147531](https://doi.org/10.1080/01621459.2022.2147531)
 .
 

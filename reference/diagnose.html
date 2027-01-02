@@ -13,7 +13,7 @@ across spatial strata, boundary proximity effects, spatial residual autocorrelat
 
     <a class="navbar-brand me-2" href="../index.html">spconform</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -88,16 +88,18 @@ and spatial autocorrelation diagnostics.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Additional graphical parameters passed to internal plotting methods.</p></dd>
+<dd><p>Additional graphical parameters passed to <code>plot</code> for the diagnostic object.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An S3 object of class <code>"spconform_diagnose"</code> containing:</p><dl><dt>marginal</dt>
-<dd><p>List with coverage, mean width, median width, sd width, Winkler score, and sample size.</p></dd>
+<dd><p>List with coverage, mean/median/sd width, Winkler score, and
+    <code>n</code> evaluated of <code>n_total</code> rows (<code>n_missing</code> excluded).
+    All marginal quantities share the same complete-case denominator.</p></dd>
 
   <dt>conditional</dt>
-<dd><p>Data frame of coverage and widths partitioned by spatial quadrant (class <code>"spconform_strata"</code>).</p></dd>
+<dd><p>Object of class <code>"spconform_strata"</code> with coverage and widths by spatial quadrant, or <code>NULL</code>.</p></dd>
 
   <dt>boundary</dt>
 <dd><p>Object of class <code>"spconform_boundary"</code> comparing edge vs interior units.</p></dd>
@@ -106,10 +108,21 @@ and spatial autocorrelation diagnostics.</p></dd>
 <dd><p>Object of class <code>"spconform_moran"</code> with Moran's I statistics.</p></dd>
 
   <dt>scores</dt>
-<dd><p>Summary of nonconformity score moments and quantiles.</p></dd>
+<dd><p>Summary of true nonconformity scores \(|y - \hat{y}|\) at the evaluation points.</p></dd>
 
   <dt>raw_scores</dt>
-<dd><p>Numeric vector of nonconformity scores.</p></dd>
+<dd><p>Numeric vector of true nonconformity scores \(|y - \hat{y}|\)
+    (<code>NA</code> where <code>y_true</code> or the prediction is missing/non-finite).</p></dd>
+
+  <dt>raw_residuals</dt>
+<dd><p>Signed residuals \(y - \hat{y}\) (used for the QQ panel).</p></dd>
+
+  <dt>half_widths</dt>
+<dd><p>Summary of interval half-widths \(\max(upper-pred, pred-lower)\),
+    reported separately: half-widths are not nonconformity scores.</p></dd>
+
+  <dt>raw_half_widths</dt>
+<dd><p>Numeric vector of interval half-widths.</p></dd>
 
   <dt>alpha</dt>
 <dd><p>Miscoverage level of the evaluated object.</p></dd>
@@ -119,7 +132,7 @@ and spatial autocorrelation diagnostics.</p></dd>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The diagnostic suite coordinates modular audits across the prediction intervals:</p><ol><li><p><strong>Marginal Validity &amp; Sharpness</strong>: Evaluates empirical coverage
-    and the strictly proper Winkler Interval Score (WIS; Winkler 1972).</p></li>
+    and the Winkler Interval Score (WIS; Winkler 1972), a proper interval score.</p></li>
 <li><p><strong>Conditional Spatial Stratification</strong>: Calls <code><a href="strata_diagnostics.html">strata_diagnostics</a></code>
     to evaluate local coverage across quadrants.</p></li>
 <li><p><strong>Convex Hull Boundary Proximity</strong>: Calls <code><a href="boundary_diagnostics.html">boundary_diagnostics</a></code>
@@ -132,9 +145,9 @@ and spatial autocorrelation diagnostics.</p></dd>
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Winkler, R. L. (1972). A Decision-Theoretic Approach to Interval Estimation.
 <em>Journal of the American Statistical Association</em>, 67(337), 187–191.</p>
-<p>Mao, H., Martin, R., and Reich, B. J. (2024). Valid Conformal Prediction
-for Dependent Data. <em>Journal of the American Statistical Association</em>,
-119(546), 1269–1281. <a href="https://doi.org/10.1080/01621459.2022.2147531" class="external-link">doi:10.1080/01621459.2022.2147531</a>
+<p>Mao, H., Martin, R., and Reich, B. J. (2024). Valid Model-Free Spatial
+Prediction. <em>Journal of the American Statistical Association</em>,
+119(546), 904–914. <a href="https://doi.org/10.1080/01621459.2022.2147531" class="external-link">doi:10.1080/01621459.2022.2147531</a>
 .</p>
 <p>Susmann, H. P. (2024). Adaptive Conformal Prediction for Spatial Data.
 <em>Computo</em>, <a href="https://doi.org/10.57750/edan-5f53" class="external-link">doi:10.57750/edan-5f53</a>
@@ -159,6 +172,7 @@ for Dependent Data. <em>Journal of the American Statistical Association</em>,
 <span class="r-in"><span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="scp_geostatistical.html">scp_geostatistical</a></span><span class="op">(</span><span class="va">s_tr</span>, <span class="va">y_tr</span>, <span class="va">s_te</span>, <span class="va">pfun</span>, alpha <span class="op">=</span> <span class="fl">0.1</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">diag_res</span> <span class="op">&lt;-</span> <span class="fu">diagnose</span><span class="op">(</span><span class="va">out</span>, y_true <span class="op">=</span> <span class="va">y_te</span>, s_test <span class="op">=</span> <span class="va">s_te</span>, plot <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-wrn co"><span class="r-pr">#&gt;</span> <span class="warning">Warning: </span>Strata with fewer than 5 evaluated points (Q1-1, Q1-3, Q2-1, Q2-2, Q2-3, Q3-2, Q3-3, Q3-4, Q4-2, Q4-3, Q4-4); their coverage is unstable.</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">diag_res</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ======================================================================</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   spconform Diagnostic Audit Report</span>
@@ -166,52 +180,57 @@ for Dependent Data. <em>Journal of the American Statistical Association</em>,
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &gt;&gt; 1. Marginal Coverage Validity &amp; Sharpness:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    - Target Nominal Level  :  90.0%</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Empirical Coverage    :  90.0% (27 of 30 covered)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Empirical Coverage    :  90.0% (27 of 30 evaluated covered)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    - Interval Width        : Mean = 1.317 | Median = 1.356 | SD = 0.056</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Winkler Score (WIS)   : Mean = 1.432 (Proper Interval Score)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Winkler Score (WIS)   : Mean = 1.432 (proper interval score)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &gt;&gt; 2. Spatial Autocorrelation Audit (Moran's I on Residuals):</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    - Moran's I Statistic   : +0.1376 (Expected = -0.0345)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    - Standardized Z-Score  : +4.3395 (p-value = 0.0000)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Residual Pattern      : Warning (Significant spatial clustering detected, p &lt; 0.05)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Residual Pattern      : Warning (significant spatial clustering, p &lt; 0.05)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &gt;&gt; 3. Conditional Coverage across Spatial Quadrants:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q1-1   : Cov =  75.0% | Mean Width =  1.357 | WIS =  1.547 (n = 4)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q1-1   : Cov =  75.0% | Mean Width =  1.357 | WIS =  1.547 (n = 4, small stratum)</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q1-2   : Cov =  80.0% | Mean Width =  1.357 | WIS =  1.414 (n = 5)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q1-3   : Cov = 100.0% | Mean Width =  1.396 | WIS =  1.396 (n = 2)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q2-1   : Cov = 100.0% | Mean Width =  1.306 | WIS =  1.306 (n = 2)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q2-2   : Cov = 100.0% | Mean Width =  1.256 | WIS =  1.256 (n = 2)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q2-3   : Cov = 100.0% | Mean Width =  1.357 | WIS =  1.357 (n = 3)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q3-2   : Cov = 100.0% | Mean Width =  1.256 | WIS =  1.256 (n = 2)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q3-3   : Cov = 100.0% | Mean Width =  1.356 | WIS =  1.356 (n = 1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q3-4   : Cov = 100.0% | Mean Width =  1.306 | WIS =  1.306 (n = 4)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q4-2   : Cov = 100.0% | Mean Width =  1.249 | WIS =  1.249 (n = 1)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q4-3   : Cov =  50.0% | Mean Width =  1.243 | WIS =  2.440 (n = 2)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q4-4   : Cov = 100.0% | Mean Width =  1.243 | WIS =  1.243 (n = 2)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q1-3   : Cov = 100.0% | Mean Width =  1.396 | WIS =  1.396 (n = 2, small stratum)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q2-1   : Cov = 100.0% | Mean Width =  1.306 | WIS =  1.306 (n = 2, small stratum)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q2-2   : Cov = 100.0% | Mean Width =  1.256 | WIS =  1.256 (n = 2, small stratum)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q2-3   : Cov = 100.0% | Mean Width =  1.357 | WIS =  1.357 (n = 3, small stratum)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q3-2   : Cov = 100.0% | Mean Width =  1.256 | WIS =  1.256 (n = 2, small stratum)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q3-3   : Cov = 100.0% | Mean Width =  1.356 | WIS =  1.356 (n = 1, small stratum)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q3-4   : Cov = 100.0% | Mean Width =  1.306 | WIS =  1.306 (n = 4, small stratum)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q4-2   : Cov = 100.0% | Mean Width =  1.249 | WIS =  1.249 (n = 1, small stratum)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q4-3   : Cov =  50.0% | Mean Width =  1.243 | WIS =  2.440 (n = 2, small stratum)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Strata Q4-4   : Cov = 100.0% | Mean Width =  1.243 | WIS =  1.243 (n = 2, small stratum)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Homogeneity p-value   : 0.9389</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> &gt;&gt; 4. Domain Boundary Effect (Convex Hull):</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Near Boundary (Edge) : Cov =  86.7% | Mean Width =  1.319 | WIS =  1.529 (n = 15)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    - Far Boundary (Core) : Cov =  93.3% | Mean Width =  1.315 | WIS =  1.334 (n = 15)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Near Boundary (Edge): Cov =  84.2% | Mean Width =  1.321 | WIS =  1.502 (n = 19)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Far Boundary (Core) : Cov = 100.0% | Mean Width =  1.310 | WIS =  1.310 (n = 11)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    - Fisher exact p-value  : 0.2793</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> &gt;&gt; 5. Nonconformity Score Distribution Moments:</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    * Mean = 0.6585 | Median = 0.6782 | SD = 0.0280 | Q90 = 0.6784 | Q95 = 0.6891</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> &gt;&gt; 5. Nonconformity Scores |y - pred| at Evaluation Points:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    * Mean = 0.3253 | Median = 0.2867 | SD = 0.2360 | Q90 = 0.6882 | Q95 = 0.7058</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    * Interval half-widths (separate quantity): Mean = 0.6585 | Median = 0.6782</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> ======================================================================</span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="co"># Programmatic access to modular components</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">diag_res</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>     bin n coverage mean_width mean_winkler</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1  Q1-1 4     0.75   1.356630     1.547029</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2  Q1-2 5     0.80   1.356775     1.414175</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3  Q1-3 2     1.00   1.395844     1.395844</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4  Q2-1 2     1.00   1.305993     1.305993</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5  Q2-2 2     1.00   1.255501     1.255501</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6  Q2-3 3     1.00   1.356581     1.356581</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 7  Q3-2 2     1.00   1.255501     1.255501</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 8  Q3-3 1     1.00   1.356484     1.356484</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 9  Q3-4 4     1.00   1.305993     1.305993</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 10 Q4-2 1     1.00   1.248659     1.248659</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 11 Q4-3 2     0.50   1.243038     2.439982</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 12 Q4-4 2     1.00   1.243038     1.243038</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     bin n n_total n_missing covered coverage mean_width mean_winkler</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  Q1-1 4       4         0       3     0.75   1.356630     1.547029</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  Q1-2 5       5         0       4     0.80   1.356775     1.414175</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  Q1-3 2       2         0       2     1.00   1.395844     1.395844</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  Q2-1 2       2         0       2     1.00   1.305993     1.305993</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  Q2-2 2       2         0       2     1.00   1.255501     1.255501</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  Q2-3 3       3         0       3     1.00   1.356581     1.356581</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  Q3-2 2       2         0       2     1.00   1.255501     1.255501</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  Q3-3 1       1         0       1     1.00   1.356484     1.356484</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  Q3-4 4       4         0       4     1.00   1.305993     1.305993</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 Q4-2 1       1         0       1     1.00   1.248659     1.248659</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 Q4-3 2       2         0       1     0.50   1.243038     2.439982</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 Q4-4 2       2         0       2     1.00   1.243038     1.243038</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

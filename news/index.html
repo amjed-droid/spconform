@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">spconform</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,13 +41,37 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.1" id="spconform-021">spconform 0.2.1<a class="anchor" aria-label="anchor" href="#spconform-021"></a></h2>
+<ul><li>Correctness fixes from a full code review:
+<ul><li>
+<code><a href="../reference/scp_areal.html">scp_areal()</a></code> calibration scores are now double leave-out: the score for unit <code>j</code> used for target <code>i</code> comes from a model excluding both <code>i</code> and <code>j</code>, so the target response no longer leaks into its own calibration quantile. <code>weighting = "exact"</code> is now rejected in the areal path, because graph-hop weights are not likelihood ratios.</li>
+<li>
+<code>auto_anisotropy</code> is estimated from the training part only, not from calibration residuals, and is downgraded to local weighting with a warning when combined with <code>weighting = "exact"</code>.</li>
+<li>CV+ folds are now deterministic spatial blocks instead of random folds; jackknife+ neighbour leakage is documented explicitly.</li>
+<li>
+<code><a href="../reference/diagnose.html">diagnose()</a></code> reports true nonconformity scores <code>|y - pred|</code>; interval half-widths are reported separately under their own name.</li>
+<li>
+<code><a href="../reference/boundary_diagnostics.html">boundary_diagnostics()</a></code> measures distance to convex-hull edges, not vertices, with a threshold of 10% of the hull diameter.</li>
+<li>Removed the dead classification/count/multivariate branches of <code><a href="../reference/coverage_report.html">coverage_report()</a></code> and their unproven “strictly proper” claims; the package has no constructors for those types.</li>
+<li>A data frame without recognised coordinate names no longer falls back to using every column (including the response) as coordinates; <code>coords</code> is now required in that case.</li>
+<li>
+<code><a href="../reference/select_bandwidth.html">select_bandwidth()</a></code> is reproducible by default (fixed internal seed, identical folds across candidates), uses a scale-free selection criterion, and warns when the chosen bandwidth is at the edge of the candidate grid.</li>
+<li>
+<code><a href="../reference/sp_predictor.html">sp_predictor()</a></code>: trend and GAM use all coordinate dimensions, <code>...</code> is passed to <code><a href="https://rdrr.io/pkg/mgcv/man/gam.html" class="external-link">mgcv::gam</a></code> (and rejected for other methods), GAM fallback to trend is announced, and IDW is numerically stable.</li>
+<li>Unified missing-value policy in diagnostics: coverage, width and Winkler share the same evaluated rows; missing values are counted, never scored as failures. Diagnostic p-values now all carry the spatial-dependence caveat. <code><a href="../reference/spatial_moran.html">spatial_moran()</a></code> reports non-computable cases as such instead of a pass.</li>
+<li>Stricter input validation throughout: non-finite values, factor responses, invalid <code>degree</code>/<code>p</code>/<code>seed</code>/<code>n_cores</code>, and ambiguous areal inputs are rejected with clear messages. Adjacency matrices are symmetrised with a warning, as documented.</li>
+<li>
+<code><a href="https://rdrr.io/r/stats/predict.html" class="external-link">predict()</a></code> on an <code>spconform</code> object defaults to <code>interval = "none"</code> with and without <code>newdata</code>.</li>
+</ul></li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="spconform-020">spconform 0.2.0<a class="anchor" aria-label="anchor" href="#spconform-020"></a></h2><p class="text-muted">CRAN release: 2026-12-06</p>
 <ul><li>Direct Ingestion of Modern R Spatial Objects (<code>sf</code> &amp; <code>sp</code>):
 <ul><li>Direct <code>sf</code> object support: Core functions (<code><a href="../reference/scp_geostatistical.html">scp_geostatistical()</a></code>, <code><a href="../reference/scp_areal.html">scp_areal()</a></code>, and <code><a href="../reference/diagnose.html">diagnose()</a></code>) now directly accept Simple Feature (<code>sf</code>) objects (points, polygons, and multipolygons) without requiring users to manually extract coordinate matrices via <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix()</a></code> or centroids.</li>
 <li>Native support for legacy <code>sp</code> objects (<code>SpatialPoints</code>, <code>SpatialPointsDataFrame</code>, and <code>SpatialPolygons</code>).</li>
 <li>Flexible <code>data.frame</code> handling with explicit column specification (<code>coords = c("x", "y")</code>) or automatic discovery of standard coordinate names (<code>lon</code>/<code>lat</code>/<code>x</code>/<code>y</code>).</li>
 <li>Automatic response column resolution when passed as a character column name string directly from the spatial data frame.</li>
-<li>Built-in Coordinate Reference System (CRS) consistency checking (<code>check_crs_match()</code>) emitting actionable warnings on projection mismatches.</li>
+<li>Built-in Coordinate Reference System (CRS) consistency checking (<code><a href="../reference/check_crs_match.html">check_crs_match()</a></code>) emitting actionable warnings on projection mismatches.</li>
 </ul></li>
 <li>Graph Adjacency from <code>spdep</code> (<code>nb</code> / <code>listw</code>) &amp; Automated Contiguity:
 <ul><li>Neighborhood graphs: <code><a href="../reference/scp_areal.html">scp_areal()</a></code> directly accepts neighbor lists (<code>nb</code> class) and spatial weights (<code>listw</code> class) from the <code>spdep</code> package without requiring users to manually build adjacency matrices.</li>

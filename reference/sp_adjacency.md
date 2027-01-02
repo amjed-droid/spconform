@@ -1,8 +1,10 @@
 # Construct Spatial Adjacency Matrix from Spatial Polygons or Neighbor Graphs
 
 Constructs a binary contiguity adjacency matrix for areal conformal
-prediction from simple feature (`sf`) polygons, `spdep` neighbor lists
-(`nb`), spatial weights (`listw`), or an existing adjacency matrix.
+prediction directly from simple feature (`sf`) polygons, `spdep`
+neighbor lists (`nb`), spatial weights (`listw`), or an existing
+adjacency matrix. Users do not need to manually construct or loop over
+adjacency matrices.
 
 ## Usage
 
@@ -28,7 +30,12 @@ sp_adjacency(x, contiguity = c("queen", "rook"))
 
 A symmetric square binary numeric matrix (\\n \times n\\) where entry
 \\(i, j) = 1\\ if unit \\i\\ and unit \\j\\ are spatial neighbors, and 0
-otherwise. The diagonal is strictly zero.
+otherwise. The diagonal is strictly zero. Asymmetric inputs are
+symmetrised by union (an edge listed in either direction counts) with a
+warning. For `listw` inputs only the neighbour structure is used; the
+spatial weights themselves are discarded (with a warning), because areal
+weights here come from graph-hop distance. Missing, non-finite, or
+negative entries are rejected.
 
 ## Examples
 

@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">spconform</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -75,10 +75,13 @@
 <div class="section level2">
 <h2 id="overview">Overview<a class="anchor" aria-label="anchor" href="#overview"></a>
 </h2>
-<p><code>spconform</code> provides distribution-free, finite-sample
+<p><code>spconform</code> provides distribution-free, locally calibrated
 prediction intervals for spatial and spatio-temporally dependent data by
-relaxing the standard exchangeability assumption. It provides two
-foundational procedures:</p>
+relaxing the standard exchangeability assumption. Under spatial
+dependence the default local weighting targets approximate local
+coverage; an exact weighted-exchangeability form is available for split
+calibration via <code>weighting = "exact"</code> (Tibshirani et al.,
+2019). It provides two foundational procedures:</p>
 <ul>
 <li>
 <code><a href="../reference/scp_geostatistical.html">scp_geostatistical()</a></code> for point-referenced
@@ -98,8 +101,11 @@ spatial residual autocorrelation.</li>
 </ul>
 <p>Both procedures are <strong>model-agnostic</strong>: you can supply
 any point predictor (e.g., Random Forest, Kriging, GAM, Splines, or
-Neural Networks), and <code>spconform</code> constructs finite-sample
-valid prediction intervals regardless of model misspecification.</p>
+Neural Networks), and <code>spconform</code> constructs locally
+calibrated prediction intervals even when the point predictor is
+misspecified; calibration quality still depends on how well local
+weighting approximates the dependence structure, so empirical coverage
+should be audited with <code><a href="../reference/diagnose.html">diagnose()</a></code>.</p>
 <hr>
 </div>
 <div class="section level2">
@@ -179,6 +185,7 @@ testing, generating 90% prediction intervals
 <span><span class="co">#&gt; ------------------</span></span>
 <span><span class="co">#&gt; Type:               geostatistical </span></span>
 <span><span class="co">#&gt; Target coverage:    90.0% </span></span>
+<span><span class="co">#&gt; Intervals:          47 (47 with finite width)</span></span>
 <span><span class="co">#&gt; Mean interval width: 2.0079 </span></span>
 <span><span class="co">#&gt; Median interval width: 2.1986</span></span>
 <span></span>
@@ -215,13 +222,15 @@ that evaluates: 1. <strong>Marginal Coverage</strong> and the strictly
 proper <strong>Winkler Interval Score (WIS)</strong>. 2. <strong>Spatial
 Residual Autocorrelation (Moran’s
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>)</strong>
-to verify absence of unmodeled spatial error clustering. 3.
-<strong>Conditional Coverage across Spatial Strata Quadrants</strong>.
-4. <strong>Boundary Proximity Effects</strong> via 2D convex hull
-geometric analysis.</p>
+to check for evidence of unmodelled spatial error clustering
+(non-rejection is not proof of absence). 3. <strong>Conditional Coverage
+across Spatial Strata Quadrants</strong>. 4. <strong>Boundary Proximity
+Effects</strong> via 2D convex hull geometric analysis.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Generate structured diagnostic object</span></span>
 <span><span class="va">diag_res</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/diagnose.html">diagnose</a></span><span class="op">(</span><span class="va">out</span>, y_true <span class="op">=</span> <span class="va">y_test</span>, s_test <span class="op">=</span> <span class="va">s_test</span>, plot <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: Strata with fewer than 5 evaluated points (Q1-2, Q2-1, Q2-2, Q3-2,</span></span>
+<span><span class="co">#&gt; Q3-4, Q4-3); their coverage is unstable.</span></span>
 <span></span>
 <span><span class="co"># S3 print method displays text summary including Moran's I</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">diag_res</span><span class="op">)</span></span>
@@ -231,33 +240,38 @@ geometric analysis.</p>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; &gt;&gt; 1. Marginal Coverage Validity &amp; Sharpness:</span></span>
 <span><span class="co">#&gt;    - Target Nominal Level  :  90.0%</span></span>
-<span><span class="co">#&gt;    - Empirical Coverage    :  97.9% (46 of 47 covered)</span></span>
+<span><span class="co">#&gt;    - Empirical Coverage    :  97.9% (46 of 47 evaluated covered)</span></span>
 <span><span class="co">#&gt;    - Interval Width        : Mean = 2.008 | Median = 2.199 | SD = 0.252</span></span>
-<span><span class="co">#&gt;    - Winkler Score (WIS)   : Mean = 2.015 (Proper Interval Score)</span></span>
+<span><span class="co">#&gt;    - Winkler Score (WIS)   : Mean = 2.015 (proper interval score)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; &gt;&gt; 2. Spatial Autocorrelation Audit (Moran's I on Residuals):</span></span>
 <span><span class="co">#&gt;    - Moran's I Statistic   : +0.0578 (Expected = -0.0217)</span></span>
 <span><span class="co">#&gt;    - Standardized Z-Score  : +2.7632 (p-value = 0.0057)</span></span>
-<span><span class="co">#&gt;    - Residual Pattern      : Warning (Significant spatial clustering detected, p &lt; 0.05)</span></span>
+<span><span class="co">#&gt;    - Residual Pattern      : Warning (significant spatial clustering, p &lt; 0.05)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; &gt;&gt; 3. Conditional Coverage across Spatial Quadrants:</span></span>
 <span><span class="co">#&gt;    - Strata Q1-1   : Cov =  87.5% | Mean Width =  1.880 | WIS =  1.920 (n = 8)</span></span>
-<span><span class="co">#&gt;    - Strata Q1-2   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 4)</span></span>
-<span><span class="co">#&gt;    - Strata Q2-1   : Cov = 100.0% | Mean Width =  1.956 | WIS =  1.956 (n = 3)</span></span>
-<span><span class="co">#&gt;    - Strata Q2-2   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 3)</span></span>
+<span><span class="co">#&gt;    - Strata Q1-2   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 4, small stratum)</span></span>
+<span><span class="co">#&gt;    - Strata Q2-1   : Cov = 100.0% | Mean Width =  1.956 | WIS =  1.956 (n = 3, small stratum)</span></span>
+<span><span class="co">#&gt;    - Strata Q2-2   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 3, small stratum)</span></span>
 <span><span class="co">#&gt;    - Strata Q2-3   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 5)</span></span>
-<span><span class="co">#&gt;    - Strata Q3-2   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 3)</span></span>
+<span><span class="co">#&gt;    - Strata Q3-2   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 3, small stratum)</span></span>
 <span><span class="co">#&gt;    - Strata Q3-3   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 10)</span></span>
-<span><span class="co">#&gt;    - Strata Q3-4   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 1)</span></span>
-<span><span class="co">#&gt;    - Strata Q4-3   : Cov = 100.0% | Mean Width =  1.706 | WIS =  1.706 (n = 2)</span></span>
+<span><span class="co">#&gt;    - Strata Q3-4   : Cov = 100.0% | Mean Width =  2.199 | WIS =  2.199 (n = 1, small stratum)</span></span>
+<span><span class="co">#&gt;    - Strata Q4-3   : Cov = 100.0% | Mean Width =  1.706 | WIS =  1.706 (n = 2, small stratum)</span></span>
 <span><span class="co">#&gt;    - Strata Q4-4   : Cov = 100.0% | Mean Width =  1.611 | WIS =  1.611 (n = 8)</span></span>
+<span><span class="co">#&gt;    - Homogeneity p-value   : 0.7872</span></span>
+<span><span class="co">#&gt;    Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; &gt;&gt; 4. Domain Boundary Effect (Convex Hull):</span></span>
-<span><span class="co">#&gt;    - Near Boundary (Edge) : Cov =  95.8% | Mean Width =  1.855 | WIS =  1.869 (n = 24)</span></span>
-<span><span class="co">#&gt;    - Far Boundary (Core) : Cov = 100.0% | Mean Width =  2.167 | WIS =  2.167 (n = 23)</span></span>
+<span><span class="co">#&gt;    - Near Boundary (Edge): Cov =  97.5% | Mean Width =  1.984 | WIS =  1.992 (n = 40)</span></span>
+<span><span class="co">#&gt;    - Far Boundary (Core) : Cov = 100.0% | Mean Width =  2.147 | WIS =  2.147 (n = 7)</span></span>
+<span><span class="co">#&gt;    - Fisher exact p-value  : 1</span></span>
+<span><span class="co">#&gt;    Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; &gt;&gt; 5. Nonconformity Score Distribution Moments:</span></span>
-<span><span class="co">#&gt;    * Mean = 1.0039 | Median = 1.0993 | SD = 0.1261 | Q90 = 1.0993 | Q95 = 1.0993</span></span>
+<span><span class="co">#&gt; &gt;&gt; 5. Nonconformity Scores |y - pred| at Evaluation Points:</span></span>
+<span><span class="co">#&gt;    * Mean = 0.3844 | Median = 0.3737 | SD = 0.2504 | Q90 = 0.7142 | Q95 = 0.8584</span></span>
+<span><span class="co">#&gt;    * Interval half-widths (separate quantity): Mean = 1.0039 | Median = 1.0993</span></span>
 <span><span class="co">#&gt; ======================================================================</span></span>
 <span></span>
 <span><span class="co"># S3 plot method produces multi-panel spatial diagnostic layout</span></span>
@@ -307,21 +321,25 @@ graph adjacency matrices:</p>
 <span><span class="co">#&gt; Number of prediction points: 21</span></span>
 <span><span class="co">#&gt;    pred lower upper</span></span>
 <span><span class="co">#&gt; 1 5.966 5.148 6.785</span></span>
-<span><span class="co">#&gt; 2 5.749 4.854 6.643</span></span>
+<span><span class="co">#&gt; 2 5.749 4.779 6.718</span></span>
 <span><span class="co">#&gt; 3 5.981 5.145 6.817</span></span>
-<span><span class="co">#&gt; 4 5.502 4.608 6.396</span></span>
-<span><span class="co">#&gt; 5 6.495 4.576 8.415</span></span>
+<span><span class="co">#&gt; 4 5.502 4.968 6.036</span></span>
+<span><span class="co">#&gt; 5 6.495 4.434 8.557</span></span>
 <span><span class="co">#&gt; 6 5.934 5.116 6.752</span></span>
 <span><span class="co">#&gt; ... (15 more)</span></span>
+<span><span class="co"># Descriptive only: evaluated on the same units used for calibration,</span></span>
+<span><span class="co"># so this is not an out-of-sample coverage estimate.</span></span>
 <span><span class="fu"><a href="../reference/coverage_report.html">coverage_report</a></span><span class="op">(</span><span class="va">out_areal</span>, <span class="va">agg</span><span class="op">$</span><span class="va">y</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ====================================================</span></span>
 <span><span class="co">#&gt;   spconform Coverage &amp; Efficiency Audit (CONTINUOUS)</span></span>
 <span><span class="co">#&gt; ====================================================</span></span>
 <span><span class="co">#&gt;   Target Nominal Level :  80.0%</span></span>
-<span><span class="co">#&gt;   Empirical Coverage   :  76.2% (Gap = -3.81%)</span></span>
-<span><span class="co">#&gt;   Mean Interval Width  : 1.8666</span></span>
-<span><span class="co">#&gt;   Winkler Score (WIS)  : 2.5242 (Strictly Proper)</span></span>
-<span><span class="co">#&gt;   Sample Size Evaluated: 21 locations</span></span>
+<span><span class="co">#&gt;   Empirical Coverage   :  71.4% (Gap = -8.57%)</span></span>
+<span><span class="co">#&gt;   Mean Interval Width  : 1.9462</span></span>
+<span><span class="co">#&gt;   Winkler Score (WIS)  : 2.9493 (proper interval score)</span></span>
+<span><span class="co">#&gt;   Sample Size Evaluated: 21 of 21 locations (0 excluded as missing/non-finite)</span></span>
+<span><span class="co">#&gt;   Coverage Test (binomial vs nominal): p = 0.4094, 95% CI [0.478, 0.887]</span></span>
+<span><span class="co">#&gt;   Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.</span></span>
 <span><span class="co">#&gt; ====================================================</span></span></code></pre></div>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">out_areal</span>, y_true <span class="op">=</span> <span class="va">agg</span><span class="op">$</span><span class="va">y</span><span class="op">)</span></span></code></pre></div>
@@ -351,7 +369,36 @@ one line without manual loops.</p>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="implementation-notes">5. Implementation Notes<a class="anchor" aria-label="anchor" href="#implementation-notes"></a>
+<h2 id="small-samples-mixed-units-and-bandwidth-choice-0-2-1">5. Small Samples, Mixed Units, and Bandwidth Choice (0.2.1)<a class="anchor" aria-label="anchor" href="#small-samples-mixed-units-and-bandwidth-choice-0-2-1"></a>
+</h2>
+<p>For small samples or short sliding windows, CV+ calibration uses
+every observation for both fitting and calibration, avoiding the
+instability of a tiny split calibration set:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_cv</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scp_fit.html">scp_fit</a></span><span class="op">(</span><span class="va">s_train</span>, <span class="va">y_train</span>, calibration <span class="op">=</span> <span class="st">"cv+"</span>,</span>
+<span>                  nfolds <span class="op">=</span> <span class="fl">5</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">fit_jk</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scp_fit.html">scp_fit</a></span><span class="op">(</span><span class="va">s_train</span>, <span class="va">y_train</span>, calibration <span class="op">=</span> <span class="st">"jackknife+"</span>,</span>
+<span>                  seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p>If coordinates mix units or scales (kilometres horizontally and
+metres vertically, or space with elevation/time), standardise them using
+training statistics only, optionally reweighting dimensions:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit_scaled</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/scp_fit.html">scp_fit</a></span><span class="op">(</span><span class="va">s_train</span>, <span class="va">y_train</span>, scale_coords <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>                      coord_weights <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p>Coverage is sensitive to the kernel bandwidth under spatial
+heteroskedasticity. Select it by spatial-block validation:</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/select_bandwidth.html">select_bandwidth</a></span><span class="op">(</span><span class="va">s_train</span>, <span class="va">y_train</span>, alpha <span class="op">=</span> <span class="fl">0.10</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="../reference/coverage_report.html">coverage_report()</a></code> also returns a binomial p-value and
+confidence interval for empirical coverage versus the nominal level;
+<code><a href="../reference/boundary_diagnostics.html">boundary_diagnostics()</a></code> and
+<code><a href="../reference/strata_diagnostics.html">strata_diagnostics()</a></code> return p-values for boundary
+degradation and coverage homogeneity across strata. Treat these p-values
+as screening devices: spatial dependence among evaluation points makes
+independence-based tests optimistic.</p>
+</div>
+<div class="section level2">
+<h2 id="implementation-notes">6. Implementation Notes<a class="anchor" aria-label="anchor" href="#implementation-notes"></a>
 </h2>
 <p><code>spconform</code> is written in base R and uses only functions
 from the base packages <code>stats</code>, <code>graphics</code>,
@@ -376,6 +423,12 @@ Estimation. <em>Journal of the American Statistical Association</em>,
 67(337), 187–191.</li>
 <li>Vovk, V., Gammerman, A., and Shafer, G. (2005). <em>Algorithmic
 Learning in a Random World</em>. Springer.</li>
+<li>Barber, R. F., Candes, E. J., Ramdas, A., and Tibshirani, R. J.
+(2021). Predictive Inference with the Jackknife+. <em>Annals of
+Statistics</em>, 49(1), 486-507.</li>
+<li>Tibshirani, R. J., Barber, R. F., Candes, E. J., and Ramdas, A.
+(2019). Conformal Prediction Under Covariate Shift. <em>Advances in
+Neural Information Processing Systems</em>, 32.</li>
 </ul>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

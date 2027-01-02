@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">spconform</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -80,8 +80,9 @@ from meteorological drivers like temperature and precipitation. When an
 extreme climate event—such as a severe regional drought—hits an
 ecosystem, these models often fail to capture non-linear ecosystem
 collapse and increased local volatility.</p>
-<p>This vignette demonstrates how <code>spconform</code> wraps around
-any climate or ecosystem model to:</p>
+<p>This vignette uses <strong>simulated</strong> gridded data (not
+observations) to demonstrate how <code>spconform</code> wraps around any
+climate or ecosystem model to:</p>
 <ol style="list-style-type: decimal">
 <li>Generate <strong>distribution-free 90% conformal prediction
 intervals</strong> across gridded spatial cells
@@ -195,8 +196,10 @@ zone.</p>
 <span><span class="co">#&gt;   Target Nominal Level :  90.0%</span></span>
 <span><span class="co">#&gt;   Empirical Coverage   :  95.6% (Gap = +5.63%)</span></span>
 <span><span class="co">#&gt;   Mean Interval Width  : 8.5549</span></span>
-<span><span class="co">#&gt;   Winkler Score (WIS)  : 8.9574 (Strictly Proper)</span></span>
-<span><span class="co">#&gt;   Sample Size Evaluated: 160 locations</span></span>
+<span><span class="co">#&gt;   Winkler Score (WIS)  : 8.9574 (proper interval score)</span></span>
+<span><span class="co">#&gt;   Sample Size Evaluated: 160 of 160 locations (0 excluded as missing/non-finite)</span></span>
+<span><span class="co">#&gt;   Coverage Test (binomial vs nominal): p = 0.01665, 95% CI [0.912, 0.982]</span></span>
+<span><span class="co">#&gt;   Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.</span></span>
 <span><span class="co">#&gt; ====================================================</span></span>
 <span></span>
 <span><span class="va">is_drought_test</span> <span class="op">&lt;-</span> <span class="va">drought_zone</span><span class="op">[</span><span class="va">test_idx</span><span class="op">]</span></span>
@@ -221,44 +224,48 @@ contiguity graph across all 400 grid cells:</p>
 <span>  adjacency <span class="op">=</span> <span class="va">adj</span>,</span>
 <span>  alpha     <span class="op">=</span> <span class="fl">0.10</span></span>
 <span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning: Double leave-out calibration refits 'pred_fun' up to n(n-1) = 159600</span></span>
+<span><span class="co">#&gt; times; with n = 400 this may be slow.</span></span>
+<span><span class="co"># Descriptive only: same units as calibration, not out-of-sample.</span></span>
 <span><span class="fu"><a href="../reference/coverage_report.html">coverage_report</a></span><span class="op">(</span><span class="va">out_areal</span>, <span class="va">gpp_drought</span><span class="op">)</span></span>
 <span><span class="co">#&gt; ====================================================</span></span>
 <span><span class="co">#&gt;   spconform Coverage &amp; Efficiency Audit (CONTINUOUS)</span></span>
 <span><span class="co">#&gt; ====================================================</span></span>
 <span><span class="co">#&gt;   Target Nominal Level :  90.0%</span></span>
-<span><span class="co">#&gt;   Empirical Coverage   :  89.8% (Gap = -0.25%)</span></span>
-<span><span class="co">#&gt;   Mean Interval Width  : 1.9710</span></span>
-<span><span class="co">#&gt;   Winkler Score (WIS)  : 2.5097 (Strictly Proper)</span></span>
-<span><span class="co">#&gt;   Sample Size Evaluated: 400 locations</span></span>
+<span><span class="co">#&gt;   Empirical Coverage   :  88.2% (Gap = -1.75%)</span></span>
+<span><span class="co">#&gt;   Mean Interval Width  : 1.9761</span></span>
+<span><span class="co">#&gt;   Winkler Score (WIS)  : 2.5806 (proper interval score)</span></span>
+<span><span class="co">#&gt;   Sample Size Evaluated: 400 of 400 locations (0 excluded as missing/non-finite)</span></span>
+<span><span class="co">#&gt;   Coverage Test (binomial vs nominal): p = 0.243, 95% CI [0.847, 0.912]</span></span>
+<span><span class="co">#&gt;   Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.</span></span>
 <span><span class="co">#&gt; ====================================================</span></span></code></pre></div>
 <hr>
 </div>
 <div class="section level2">
 <h2 id="step-4-spatial-diagnostics-diagnose">Step 4: Spatial Diagnostics (<code>diagnose()</code>)<a class="anchor" aria-label="anchor" href="#step-4-spatial-diagnostics-diagnose"></a>
 </h2>
-<p>Finally, <code><a href="../reference/diagnose.html">diagnose()</a></code> reveals the exact spatial footprint
-of model failure:</p>
+<p>Finally, <code><a href="../reference/diagnose.html">diagnose()</a></code> reveals the spatial footprint of
+model failure:</p>
 <ul>
 <li>
 <strong>Spatial Autocorrelation (Moran’s
 <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>):</strong>
-Detects strong residual clustering
-(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>=</mo><mi>+</mi><mn>0.3175</mn><mo>,</mo><mi>p</mi><mo>&lt;</mo><mn>0.0001</mn></mrow><annotation encoding="application/x-tex">I = +0.3175, p &lt; 0.0001</annotation></semantics></math>)
-driven by the unmodeled drought regime.</li>
+residual clustering driven by the unmodelled drought regime.</li>
 <li>
-<strong>Conditional Spatial Strata:</strong> Stable western strata
-(<code>Q1-1</code> through <code>Q3-2</code>) achieve <code>100%</code>
-coverage with narrower intervals (<code>7.58–8.74</code>), whereas
-drought-affected eastern strata (<code>Q4-1</code> through
-<code>Q4-4</code>) drop to <code>81.8%–90.0%</code> coverage while
-interval widths spike to <code>9.31–9.45</code> and Winkler Scores rise
-to <code>12.41</code>.</li>
+<strong>Conditional Spatial Strata:</strong> stable western strata
+retain near-nominal coverage with narrower intervals, whereas
+drought-affected eastern strata lose coverage while interval widths and
+Winkler scores rise. <code><a href="../reference/coverage_report.html">coverage_report()</a></code> also returns a
+binomial p-value for coverage versus nominal, and
+<code><a href="../reference/strata_diagnostics.html">strata_diagnostics()</a></code> a coverage-homogeneity p-value; both
+are independence-based screening devices and are optimistic under
+spatial dependence.</li>
 </ul>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">diag</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/diagnose.html">diagnose</a></span><span class="op">(</span><span class="va">out_geo</span>, y_true <span class="op">=</span> <span class="va">gpp_drought</span><span class="op">[</span><span class="va">test_idx</span><span class="op">]</span>, s_test <span class="op">=</span> <span class="va">s_coords</span><span class="op">[</span><span class="va">test_idx</span>, <span class="op">]</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="climate-ecosystem-uncertainty_files/figure-html/diagnostics-1.png" class="r-plt" alt="Four-panel spatial diagnostic audit of the gridded forest drought model." width="672"><p class="caption">
-Four-panel spatial diagnostic audit of the gridded forest drought model.
+<img src="climate-ecosystem-uncertainty_files/figure-html/diagnostics-1.png" class="r-plt" alt="Spatial diagnostic audit of the gridded forest drought model." width="672"><p class="caption">
+Spatial diagnostic audit of the gridded forest drought model.
 </p>
 </div>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
@@ -269,14 +276,14 @@ Four-panel spatial diagnostic audit of the gridded forest drought model.
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; &gt;&gt; 1. Marginal Coverage Validity &amp; Sharpness:</span></span>
 <span><span class="co">#&gt;    - Target Nominal Level  :  90.0%</span></span>
-<span><span class="co">#&gt;    - Empirical Coverage    :  95.6% (153 of 160 covered)</span></span>
+<span><span class="co">#&gt;    - Empirical Coverage    :  95.6% (153 of 160 evaluated covered)</span></span>
 <span><span class="co">#&gt;    - Interval Width        : Mean = 8.555 | Median = 8.380 | SD = 0.677</span></span>
-<span><span class="co">#&gt;    - Winkler Score (WIS)   : Mean = 8.957 (Proper Interval Score)</span></span>
+<span><span class="co">#&gt;    - Winkler Score (WIS)   : Mean = 8.957 (proper interval score)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; &gt;&gt; 2. Spatial Autocorrelation Audit (Moran's I on Residuals):</span></span>
 <span><span class="co">#&gt;    - Moran's I Statistic   : +0.3175 (Expected = -0.0063)</span></span>
 <span><span class="co">#&gt;    - Standardized Z-Score  : +38.9867 (p-value = 0.0000)</span></span>
-<span><span class="co">#&gt;    - Residual Pattern      : Warning (Significant spatial clustering detected, p &lt; 0.05)</span></span>
+<span><span class="co">#&gt;    - Residual Pattern      : Warning (significant spatial clustering, p &lt; 0.05)</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; &gt;&gt; 3. Conditional Coverage across Spatial Quadrants:</span></span>
 <span><span class="co">#&gt;    - Strata Q1-1   : Cov = 100.0% | Mean Width =  7.906 | WIS =  7.906 (n = 8)</span></span>
@@ -295,13 +302,18 @@ Four-panel spatial diagnostic audit of the gridded forest drought model.
 <span><span class="co">#&gt;    - Strata Q4-2   : Cov =  83.3% | Mean Width =  9.387 | WIS = 10.582 (n = 12)</span></span>
 <span><span class="co">#&gt;    - Strata Q4-3   : Cov =  81.8% | Mean Width =  9.306 | WIS = 12.408 (n = 11)</span></span>
 <span><span class="co">#&gt;    - Strata Q4-4   : Cov =  90.0% | Mean Width =  9.453 | WIS = 10.449 (n = 10)</span></span>
+<span><span class="co">#&gt;    - Homogeneity p-value   : 0.3774</span></span>
+<span><span class="co">#&gt;    Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; &gt;&gt; 4. Domain Boundary Effect (Convex Hull):</span></span>
-<span><span class="co">#&gt;    - Near Boundary (Edge) : Cov =  92.7% | Mean Width =  8.598 | WIS =  9.384 (n = 82)</span></span>
-<span><span class="co">#&gt;    - Far Boundary (Core) : Cov =  98.7% | Mean Width =  8.509 | WIS =  8.509 (n = 78)</span></span>
+<span><span class="co">#&gt;    - Near Boundary (Edge): Cov =  93.6% | Mean Width =  8.572 | WIS =  9.283 (n = 78)</span></span>
+<span><span class="co">#&gt;    - Far Boundary (Core) : Cov =  97.6% | Mean Width =  8.539 | WIS =  8.648 (n = 82)</span></span>
+<span><span class="co">#&gt;    - Fisher exact p-value  : 0.2679</span></span>
+<span><span class="co">#&gt;    Note: p-value assumes independent evaluation points; spatial dependence and the shared calibration set make it optimistic (anti-conservative). Treat it as descriptive, not confirmatory.</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; &gt;&gt; 5. Nonconformity Score Distribution Moments:</span></span>
-<span><span class="co">#&gt;    * Mean = 4.2775 | Median = 4.1900 | SD = 0.3384 | Q90 = 4.5693 | Q95 = 4.9821</span></span>
+<span><span class="co">#&gt; &gt;&gt; 5. Nonconformity Scores |y - pred| at Evaluation Points:</span></span>
+<span><span class="co">#&gt;    * Mean = 1.5385 | Median = 0.3098 | SD = 1.7278 | Q90 = 4.0789 | Q95 = 4.3616</span></span>
+<span><span class="co">#&gt;    * Interval half-widths (separate quantity): Mean = 4.2775 | Median = 4.1900</span></span>
 <span><span class="co">#&gt; ======================================================================</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">diag</span><span class="op">)</span></span></code></pre></div>
 </div>

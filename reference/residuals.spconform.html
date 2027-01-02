@@ -9,7 +9,7 @@ nonconformity scores for an spconform object given true responses."></head><body
 
     <a class="navbar-brand me-2" href="../index.html">spconform</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -63,7 +63,9 @@ nonconformity scores for an <code>spconform</code> object given true responses.<
 
 
 <dt id="arg-y-true">y_true<a class="anchor" aria-label="anchor" href="#arg-y-true"></a></dt>
-<dd><p>Numeric vector of true observed responses at prediction locations.</p></dd>
+<dd><p>Numeric vector of true observed responses at prediction
+locations (required; an spconform object stores predictions, not
+fitting residuals). Missing values propagate to the residuals.</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>

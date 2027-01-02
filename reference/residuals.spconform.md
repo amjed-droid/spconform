@@ -18,7 +18,9 @@ residuals(object, y_true, type = c("response", "abs"), ...)
 
 - y_true:
 
-  Numeric vector of true observed responses at prediction locations.
+  Numeric vector of true observed responses at prediction locations
+  (required; an spconform object stores predictions, not fitting
+  residuals). Missing values propagate to the residuals.
 
 - type:
 

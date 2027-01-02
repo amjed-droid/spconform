@@ -1,5 +1,55 @@
 # Changelog
 
+## spconform 0.2.1
+
+- Correctness fixes from a full code review:
+  - [`scp_areal()`](https://amjed-droid.github.io/spconform/reference/scp_areal.md)
+    calibration scores are now double leave-out: the score for unit `j`
+    used for target `i` comes from a model excluding both `i` and `j`,
+    so the target response no longer leaks into its own calibration
+    quantile. `weighting = "exact"` is now rejected in the areal path,
+    because graph-hop weights are not likelihood ratios.
+  - `auto_anisotropy` is estimated from the training part only, not from
+    calibration residuals, and is downgraded to local weighting with a
+    warning when combined with `weighting = "exact"`.
+  - CV+ folds are now deterministic spatial blocks instead of random
+    folds; jackknife+ neighbour leakage is documented explicitly.
+  - [`diagnose()`](https://amjed-droid.github.io/spconform/reference/diagnose.md)
+    reports true nonconformity scores `|y - pred|`; interval half-widths
+    are reported separately under their own name.
+  - [`boundary_diagnostics()`](https://amjed-droid.github.io/spconform/reference/boundary_diagnostics.md)
+    measures distance to convex-hull edges, not vertices, with a
+    threshold of 10% of the hull diameter.
+  - Removed the dead classification/count/multivariate branches of
+    [`coverage_report()`](https://amjed-droid.github.io/spconform/reference/coverage_report.md)
+    and their unproven “strictly proper” claims; the package has no
+    constructors for those types.
+  - A data frame without recognised coordinate names no longer falls
+    back to using every column (including the response) as coordinates;
+    `coords` is now required in that case.
+  - [`select_bandwidth()`](https://amjed-droid.github.io/spconform/reference/select_bandwidth.md)
+    is reproducible by default (fixed internal seed, identical folds
+    across candidates), uses a scale-free selection criterion, and warns
+    when the chosen bandwidth is at the edge of the candidate grid.
+  - [`sp_predictor()`](https://amjed-droid.github.io/spconform/reference/sp_predictor.md):
+    trend and GAM use all coordinate dimensions, `...` is passed to
+    [`mgcv::gam`](https://rdrr.io/pkg/mgcv/man/gam.html) (and rejected
+    for other methods), GAM fallback to trend is announced, and IDW is
+    numerically stable.
+  - Unified missing-value policy in diagnostics: coverage, width and
+    Winkler share the same evaluated rows; missing values are counted,
+    never scored as failures. Diagnostic p-values now all carry the
+    spatial-dependence caveat.
+    [`spatial_moran()`](https://amjed-droid.github.io/spconform/reference/spatial_moran.md)
+    reports non-computable cases as such instead of a pass.
+  - Stricter input validation throughout: non-finite values, factor
+    responses, invalid `degree`/`p`/`seed`/`n_cores`, and ambiguous
+    areal inputs are rejected with clear messages. Adjacency matrices
+    are symmetrised with a warning, as documented.
+  - [`predict()`](https://rdrr.io/r/stats/predict.html) on an
+    `spconform` object defaults to `interval = "none"` with and without
+    `newdata`.
+
 ## spconform 0.2.0
 
 CRAN release: 2026-12-06
@@ -22,8 +72,8 @@ CRAN release: 2026-12-06
   - Automatic response column resolution when passed as a character
     column name string directly from the spatial data frame.
   - Built-in Coordinate Reference System (CRS) consistency checking
-    (`check_crs_match()`) emitting actionable warnings on projection
-    mismatches.
+    ([`check_crs_match()`](https://amjed-droid.github.io/spconform/reference/check_crs_match.md))
+    emitting actionable warnings on projection mismatches.
 - Graph Adjacency from `spdep` (`nb` / `listw`) & Automated Contiguity:
   - Neighborhood graphs:
     [`scp_areal()`](https://amjed-droid.github.io/spconform/reference/scp_areal.md)
